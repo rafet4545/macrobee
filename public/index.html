@@ -171,6 +171,13 @@ function defMain(){return{foods:[],weights:{},recent:[],name:'',
 let S=Object.assign(defMain(),{log:{},workouts:{}});
 let U={view:'gunluk',date:today(),scr:null,meal:'kahvalti',addTab:'ara',fq:'',fn:null,from:null,newName:'',rTab:'kal',rOff:0,aTab:'bugun'};
 let user=null, db=null, auth=null, ready=false, unsub=[];
+const CKEY='macrobee.cache';
+let cachedUser=null, pendMain=false; const pendDays=new Set();
+function me(){return user||cachedUser}
+let cacheTimer=null;
+function persistCache(){const u=me();if(!u)return;clearTimeout(cacheTimer);cacheTimer=setTimeout(()=>{try{localStorage.setItem(CKEY,JSON.stringify({u:{uid:u.uid,photoURL:u.photoURL||'',email:u.email||''},S}))}catch(e){}},500)}
+function clearCache(){try{localStorage.removeItem(CKEY)}catch(e){}}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});return true}}catch(e){}return false}
 
 /* ---------- Firebase ---------- */
 const configured=!String(firebaseConfig.apiKey||'').startsWith('BURAYA');
@@ -183,12 +190,14 @@ function userDoc(){return doc(db,'users',user.uid)}
 function dayDoc(d){return doc(db,'users',user.uid,'days',d)}
 let mainTimer=null;
 function saveMain(){
-  if(!user)return;
+  persistCache();
+  if(!user){pendMain=true;return}
   clearTimeout(mainTimer);
   mainTimer=setTimeout(()=>{const o={};MAIN_KEYS.forEach(k=>o[k]=S[k]);setDoc(userDoc(),o).catch(e=>console.error(e))},300);
 }
 function saveDay(d){
-  if(!user)return;
+  persistCache();
+  if(!user){pendDays.add(d);return}
   setDoc(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs}).catch(e=>console.error(e));
 }
 let pendingRender=false;
@@ -199,7 +208,8 @@ function softRender(){
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(softRender,0)}});
 
-function onReady(meta){const first=!ready;ready=true;if(first)render();else if(!meta.hasPendingWrites)softRender()}
+function onReady(meta){const first=!ready;ready=true;persistCache();if(first)render();else if(!meta.hasPendingWrites)softRender()}
+function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
   unsub.forEach(f=>f());unsub=[];
   let gotMain=false,gotDays=false;
@@ -208,13 +218,13 @@ function startData(){
     else if(!snap.metadata.fromCache){const o=defMain();o.name=(user.displayName||'').split(' ')[0];Object.assign(S,o);saveMain()}
     if(!snap.exists()&&snap.metadata.fromCache)return;
     gotMain=true;if(gotDays)onReady(snap.metadata)
-  }));
+  },dbErr));
   unsub.push(onSnapshot(collection(db,'users',user.uid,'days'),snap=>{
     const log={},wo={};
     snap.forEach(d=>{const o=d.data();if(o.log&&o.log.length)log[d.id]=o.log;if(o.exs&&o.exs.length)wo[d.id]={exs:o.exs}});
     S.log=log;S.workouts=wo;
     gotDays=true;if(gotMain)onReady(snap.metadata)
-  }));
+  },dbErr));
 }
 
 /* ---------- Kapı ekranları (yükleme ve giriş) ---------- */
@@ -247,7 +257,7 @@ function lastSets(name){const ks=Object.keys(S.workouts).filter(k=>k<U.date).sor
 function ensureW(){if(!S.workouts[U.date])S.workouts[U.date]={exs:[]};return S.workouts[U.date]}
 function weekDays(){const ws=addD(weekStart(today()),7*U.rOff);return[0,1,2,3,4,5,6].map(i=>addD(ws,i))}
 function avatar(big){const s=big?'style="width:66px;height:66px;font-size:28px"':'';
-  return user&&user.photoURL?`<div class="av" ${s}><img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer"></div>`:`<div class="av" ${s}>${esc((S.name||'M')[0])}</div>`}
+  const u=me();return u&&u.photoURL?`<div class="av" ${s}><img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer"></div>`:`<div class="av" ${s}>${esc((S.name||'M')[0])}</div>`}
 
 function topMain(title,right){return `<div class="top">${avatar()}<h1>${title}</h1>${right||''}</div>`}
 function calIcon(){return `<label class="ic" aria-label="Tarih seç">📅<input type="date" id="dateSel" value="${U.date}"></label>`}
@@ -365,7 +375,7 @@ function vBen(){
   const t=tot(dayItems(today())),lw=lastWeight();
   const ws=weekStart(today());let wc=0;for(let i=0;i<7;i++){const w=S.workouts[addD(ws,i)];if(w&&w.exs.some(e=>e.sets.some(v=>v!=='')))wc++}
   return `<div class="top">${avatar()}<h1></h1><button class="ic" data-act="scr" data-s="yedek" aria-label="Ayarlar">⚙️</button></div>
-  <div style="padding:18px 16px;display:flex;align-items:center;gap:16px">${avatar(true)}<div><div style="font-size:24px;font-weight:700">${esc(S.name||'')}</div><div class="muted" style="font-size:14px">${esc(user&&user.email||'')}</div></div></div>
+  <div style="padding:18px 16px;display:flex;align-items:center;gap:16px">${avatar(true)}<div><div style="font-size:24px;font-weight:700">${esc(S.name||'')}</div><div class="muted" style="font-size:14px">${esc(me()&&me().email||'')}</div></div></div>
   <div class="pills"><div class="pill" data-act="go" data-v="gunluk">🍴<b>${n0(t.kcal)} kcal</b></div><div class="pill" data-act="go" data-v="antrenman">🏋️<b>${wc} idman</b></div><div class="pill" data-act="scr" data-s="kilo">⚖️<b>${lw!=null?lw+' kg':'-'}</b></div><div class="pill" data-act="scr" data-s="hedef">🎯<b>${S.settings.kcal}</b></div></div>
   <div class="menu"><button data-act="scr" data-s="kilo"><span class="mi">⚖️</span><span>Kilom</span>›</button><button data-act="scr" data-s="hedef"><span class="mi">🎯</span><span>Kalori ve Hedeflerim</span>›</button><button data-act="prog"><span class="mi">📅</span><span>Programım</span>›</button></div>
   <div class="menu"><button data-act="scr" data-s="yedek"><span class="mi">⚙️</span><span>Ayarlar ve Yedek</span>›</button><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>`;
@@ -451,7 +461,7 @@ function act(a,el){
   switch(a){
     case 'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;gateInstall()})}return;
     case 'login':doLogin();return;
-    case 'logout':signOut(auth);return;
+    case 'logout':clearCache();cachedUser=null;signOut(auth);return;
     case 'go':U.view=d.v;U.scr=null;break;
     case 'prog':U.view='antrenman';U.aTab='program';U.scr=null;break;
     case 'scr':U.scr=d.s;break;
@@ -506,7 +516,7 @@ document.addEventListener('change',e=>{const t=e.target;
 });
 
 function render(){
-  if(!user||!ready)return;
+  if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
@@ -518,12 +528,16 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 if(!standalone&&!devBypass){gateInstall()}
 else if(!configured){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`)}
 else{
-  gate(`<div class="muted">Yükleniyor…</div>`);
+  if(loadCache()){ready=true;render()}
+  else gate(`<div class="muted">Yükleniyor…</div>`);
   getRedirectResult(auth).catch(e=>{loginErr='Giriş yapılamadı: '+e.code});
   onAuthStateChanged(auth,u=>{
-    user=u;ready=false;
-    if(!u){unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{}});gateLogin();return}
-    gate(`<div class="muted">Yükleniyor…</div>`);
+    if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{}});gateLogin();return}
+    if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{}})}
+    user=u;
+    if(pendMain){pendMain=false;saveMain()}
+    pendDays.forEach(d=>saveDay(d));pendDays.clear();
+    if(!ready)gate(`<div class="muted">Yükleniyor…</div>`);
     startData();
   });
 }
