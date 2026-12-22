@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Macrobee</title>
 <meta name="theme-color" content="#1c2333">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,6 +11,7 @@
 <style>
 :root{--bg:#050a14;--top:#1c2333;--card:#2a3142;--card2:#222938;--text:#f2f4f8;--muted:#8d96a8;--acc:#27c96b;--yel:#f2e21b;--warn:#f0a350;--line:#3a4256;--red:#ef6b63}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
 body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;padding-top:env(safe-area-inset-top)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
@@ -107,7 +108,7 @@ body.full nav,body.gate nav{display:none}
 .scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanbox{aspect-ratio:auto;height:52vh;margin:0;border-radius:0}
-.sq50{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);background:#ffffff22;box-shadow:0 0 0 2000px #00000055;pointer-events:none}
+.sq50{position:absolute;left:50%;top:50%;width:90%;aspect-ratio:2/1;transform:translate(-50%,-50%);background:#ffffff22;box-shadow:0 0 0 2000px #00000055;pointer-events:none}
 .sq50 b{position:absolute;left:0;right:0;top:50%;height:2px;background:#e53935}
 .scanhead{text-align:center;padding:4px 16px 18px;background:var(--bg)}.scanhead h1{margin:0 0 10px;font-size:26px}
 .ctrl{display:flex;align-items:center;justify-content:space-between;padding:10px 34px 24px}
@@ -531,7 +532,7 @@ function num(x){return x==null||x===''||isNaN(+x)?undefined:+x}
 async function lookupBarcode(code){
   stopScan();scanBusy=true;
   const local=allFoods().find(f=>f.bc===code);
-  if(local){U.fn=local.n;U.from='add';U.scr='food';render();window.scrollTo(0,0);return}
+  if(local){U.fn=local.n;U.from='add';U.scr='food';if(guardSet)navPush();render();window.scrollTo(0,0);return}
   setScanMsg('Aranıyor… ('+code+')');
   let p=null;
   try{
@@ -542,7 +543,7 @@ async function lookupBarcode(code){
   let kcal=num(nu['energy-kcal_100g']);if(kcal==null&&num(nu.energy_100g)!=null)kcal=num(nu.energy_100g)/4.184;
   const nm=p&&(p.product_name_tr||p.product_name||'').trim();
   if(!p||!nm||kcal==null){
-    U.fn=null;U.newName=nm||'';U.newBc=code;U.scr='edit';render();window.scrollTo(0,0);
+    U.fn=null;U.newName=nm||'';U.newBc=code;U.scr='edit';if(guardSet)navPush();render();window.scrollTo(0,0);
     toast(p?'Ürün bulundu ama besin değeri eksik, paketten gir':'Ürün bulunamadı, paketten ekle');return;
   }
   const brand=(p.brands||'').split(',')[0].trim();
@@ -554,7 +555,7 @@ async function lookupBarcode(code){
     s:num(nu.sugars_100g),fi:num(nu.fiber_100g),na:mg(num(nu.sodium_100g)),ch:mg(num(nu.cholesterol_100g)),k:mg(num(nu.potassium_100g))};
   Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});
   S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();
-  U.fn=n;U.from='add';U.scr='food';render();window.scrollTo(0,0);
+  U.fn=n;U.from='add';U.scr='food';if(guardSet)navPush();render();window.scrollTo(0,0);
 }
 
 /* ---------- Geri tuşu ---------- */
@@ -568,17 +569,27 @@ function backAction(){
   else if(sc==='add'){U.scr=null;U.fq=''}
   else U.scr=null;
 }
-let exitArmed=false,guardOn=false;
-function pushGuard(){if(!guardOn){history.pushState({mb:1},'');guardOn=true}}
-addEventListener('popstate',()=>{
-  guardOn=false;
-  if(!me()||!ready)return;
-  if(U.scr){backAction();render();window.scrollTo(0,0);pushGuard();return}
-  if(U.view!=='gunluk'){U.view='gunluk';render();window.scrollTo(0,0);pushGuard();return}
-  if(exitArmed)return;
-  exitArmed=true;toast('Çıkmak için tekrar bas');
-  setTimeout(()=>{exitArmed=false;pushGuard()},2000);
+let exitArmed=false,guardSet=false,navDepth=0,addBase=0;
+function navState(d){return {mb:1,d,view:U.view,scr:U.scr,fn:U.fn,from:U.from,newName:U.newName,newBc:U.newBc,aTab:U.aTab,meal:U.meal,addTab:U.addTab}}
+function navKey(){return [U.view,U.scr,U.fn,U.aTab].join('|')}
+function navPush(){navDepth++;history.pushState(navState(navDepth),'')}
+addEventListener('pointerdown',()=>{if(!guardSet&&me()&&ready){guardSet=true;navDepth=0;history.pushState(navState(0),'')}},true);
+addEventListener('popstate',e=>{
+  const st=e.state;
+  if(!st||!st.mb){
+    guardSet=false;
+    if(!me()||!ready)return;
+    if(U.scr||U.view!=='gunluk'){stopScan();U.scr=null;U.view='gunluk';render();window.scrollTo(0,0)}
+    exitArmed=true;toast('Çıkmak için tekrar bas');
+    setTimeout(()=>{exitArmed=false},2000);
+    return;
+  }
+  navDepth=st.d||0;
+  ['view','scr','fn','from','newName','newBc','aTab','meal','addTab'].forEach(k=>{if(st[k]!==undefined)U[k]=st[k]});
+  if(U.scr!=='scan')stopScan();
+  render();window.scrollTo(0,0);
 });
+function goBack(){if(navDepth>0)history.back();else{backAction();render();window.scrollTo(0,0)}}
 
 /* ---------- Olaylar ---------- */
 function curG(f){const q=+$('fqty').value||0;return $('funit').value==='adet'&&f.piece?q*f.piece:q}
@@ -608,6 +619,14 @@ async function doImport(el){
   U.scr=null;render();
 }
 function act(a,el){
+  const nk=navKey(),dep=navDepth;
+  if((a==='add'||a==='search')&&!U.scr)addBase=dep;
+  const before=(S.log[U.date]||[]).length;
+  actInner(a,el);
+  if(a==='addfood'&&(S.log[U.date]||[]).length>before&&guardSet&&navDepth>addBase){history.go(-(navDepth-addBase));return}
+  if(navKey()!==nk&&me()&&ready&&guardSet)navPush();
+}
+function actInner(a,el){
   const d=el.dataset,i=+d.i;let top=true;
   switch(a){
     case 'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;gateInstall()})}return;
@@ -616,8 +635,8 @@ function act(a,el){
     case 'go':U.view=d.v;U.scr=null;break;
     case 'prog':U.view='antrenman';U.aTab='program';U.scr=null;break;
     case 'scr':U.scr=d.s;break;
-    case 'close':stopScan();U.scr=null;U.fq='';break;
-    case 'back':backAction();break;
+    case 'close':U.fq='';goBack();return;
+    case 'back':goBack();return;
     case 'setdate':U.date=d.d;top=false;break;
     case 'add':U.meal=d.m;U.scr='add';U.fq='';U.addTab='ara';break;
     case 'search':U.meal=mealByTime();U.scr='add';U.fq='';U.addTab='ara';break;
@@ -660,6 +679,8 @@ function act(a,el){
   render();if(top)window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)act(el.dataset.act,el)});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='fsearch'){U.fq=t.value;$('fres').innerHTML=resultsHTML()}
   else if(t.id==='fqty')updTiles();
@@ -681,7 +702,6 @@ function render(){
   const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
-  if(!exitArmed)pushGuard();
   if(U.scr==='scan')startScan();
 }
 
