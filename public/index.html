@@ -111,7 +111,7 @@ body.full nav,body.gate nav{display:none}
 </style>
 </head>
 <body class="gate">
-<main id="app"><div class="gatebox"><img src="icons/icon-512.png" alt=""><h1>Macrobee</h1></div></main>
+<main id="app"></main>
 <nav>
   <button data-act="go" data-v="ben"><i>👤</i>Ben</button>
   <button data-act="go" data-v="gunluk"><i>🍴</i>Günlük</button>
@@ -120,10 +120,7 @@ body.full nav,body.gate nav{display:none}
 </nav>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, onSnapshot, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js';
+let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,firebaseConfig;
 
 /* ---------- Sabitler ---------- */
 const DEF_FOODS=[
@@ -185,11 +182,17 @@ function clearCache(){try{localStorage.removeItem(CKEY)}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});return true}}catch(e){}return false}
 
 /* ---------- Firebase ---------- */
-const configured=!String(firebaseConfig.apiKey||'').startsWith('BURAYA');
-if(configured){
+async function loadFirebase(){
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [a,au,fs,cfg]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),import('./firebase-config.js')]);
+  ({initializeApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}=au);
+  ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch}=fs);
+  firebaseConfig=cfg.firebaseConfig;
+  if(String(firebaseConfig.apiKey||'').startsWith('BURAYA'))return false;
   const app=initializeApp(firebaseConfig);
   auth=getAuth(app);
   db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),ignoreUndefinedProperties:true});
+  return true;
 }
 function userDoc(){return doc(db,'users',user.uid)}
 function dayDoc(d){return doc(db,'users',user.uid,'days',d)}
@@ -617,10 +620,15 @@ function render(){
 /* ---------- Başlat ---------- */
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!standalone&&!devBypass){gateInstall()}
-else if(!configured){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`)}
 else{
   if(loadCache()){ready=true;render()}
   else gate(`<div class="muted">Yükleniyor…</div>`);
+  boot();
+}
+async function boot(){
+  let ok=false;
+  try{ok=await loadFirebase()}catch(e){if(!ready)gate(`<div class="err">Bağlantı kurulamadı. İnterneti kontrol et.</div>`);return}
+  if(!ok){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`);return}
   getRedirectResult(auth).catch(e=>{loginErr='Giriş yapılamadı: '+e.code});
   onAuthStateChanged(auth,u=>{
     if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{}});gateLogin();return}
