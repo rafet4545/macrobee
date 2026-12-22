@@ -106,7 +106,19 @@ body.full nav,body.gate nav{display:none}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a4256;color:var(--text);padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;pointer-events:none}
 .scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
-.scanbox i{position:absolute;left:5%;right:5%;top:36%;height:28%;border:3px solid var(--acc);border-radius:12px;pointer-events:none}
+.scanbox{aspect-ratio:auto;height:52vh;margin:0;border-radius:0}
+.sq50{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);background:#ffffff22;box-shadow:0 0 0 2000px #00000055;pointer-events:none}
+.sq50 b{position:absolute;left:0;right:0;top:50%;height:2px;background:#e53935}
+.scanhead{text-align:center;padding:4px 16px 18px;background:var(--bg)}.scanhead h1{margin:0 0 10px;font-size:26px}
+.scanhead.food{background:linear-gradient(#0b5a2a,#050a14)}
+.mseg{display:flex;margin:18px auto 10px;width:min(360px,86%);background:#232733;border-radius:999px}
+.mseg button{flex:1;padding:13px;border-radius:999px;font-weight:700;font-size:17px;color:#b8bcc8}.mseg button.on{background:#b9bcc8;color:#10131a}
+.ctrl{display:flex;align-items:center;justify-content:space-between;padding:10px 34px 24px}
+.ctrl label,.ctrl button.sm{width:52px;height:52px;display:grid;place-items:center;font-size:26px;border-radius:12px;position:relative;overflow:hidden}
+.ctrl label input{position:absolute;inset:0;opacity:0}
+.shut{width:78px;height:78px;border-radius:50%;border:6px solid var(--acc);background:var(--acc);box-shadow:inset 0 0 0 5px #050a14}
+.airow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.airow input[type=number]{width:80px;text-align:right}.airow input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .zrow{display:flex;align-items:center;gap:12px;margin:0 12px 4px}.zrow input{flex:1;accent-color:var(--acc);padding:0;border:0;background:none}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--card);border-radius:999px;padding:14px 26px;font-size:17px;font-weight:600;color:var(--acc);display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #0008;z-index:6}
 </style>
@@ -184,7 +196,7 @@ function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.
 
 /* ---------- Firebase ---------- */
 async function loadFirebase(){
-  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const V='https://www.gstatic.com/firebasejs/12.19.0/';
   const [a,au,fs,cfg]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),import('./firebase-config.js')]);
   ({initializeApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}=au);
   ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch}=fs);
@@ -442,15 +454,20 @@ function vAntrenman(){
 
 /* ---------- Barkod ---------- */
 function vScan(){
-  return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>Barkod Okut</h1></div>
-  <div class="scanbox" data-act="refocus"><video id="cam" playsinline muted></video><i></i></div>
+  const food=U.scanMode==='food';
+  return `<div class="top" style="background:${food?'#0b5a2a':'var(--bg)'}"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1></h1></div>
+  <div class="scanhead${food?' food':''}"><h1>${food?'Yemek Tara':'Barkod Tara'}</h1><div id="scanMsg">${esc(U.scanMsg||(food?'Tabağın fotoğrafını çek. Bütün yiyecekler çerçevede ve net olsun.':'Kırmızı çizgiyi barkodun üzerine getir'))}</div></div>
+  <div class="scanbox" data-act="refocus"><video id="cam" playsinline muted></video>${food?'':'<div class="sq50"><b></b></div>'}</div>
+  <div class="mseg"><button class="${food?'on':''}" data-act="smode" data-t="food">Yemek Tara</button><button class="${food?'':'on'}" data-act="smode" data-t="barcode">Barkod Tara</button></div>
   <div class="zrow" id="zrow" style="display:none"><span>🔍</span><input id="zoom" type="range"><span id="zval" class="muted"></span></div>
-  <div class="zrow" id="camrow" style="display:none;justify-content:flex-end"><button class="chip" data-act="camswitch">Kamera değiştir</button></div>
-  <div class="panel"><div class="muted" id="scanMsg" style="margin-bottom:10px">${esc(U.scanMsg||'Barkodu çerçeveye getir')}</div>
-  <div class="rw" style="padding:0"><input id="bcin" inputmode="numeric" placeholder="Barkod numarası" style="flex:1"><button class="chip" data-act="bcmanual">Ara</button></div></div>`;
+  <div class="ctrl"><label aria-label="Galeriden seç">🖼️<input type="file" accept="image/*" id="gal"></label>
+   ${food?'<button class="shut" data-act="shoot" aria-label="Fotoğraf çek"></button>':`<button class="sm" data-act="camswitch" id="camrow" style="visibility:hidden" aria-label="Kamera değiştir">🔄</button>`}
+   <button class="sm" data-act="torch" id="torchBtn" style="visibility:hidden" aria-label="Flaş">⚡</button></div>
+  ${food?`<div class="zrow" style="justify-content:center"><button class="chip" data-act="camswitch" id="camrow2" style="visibility:hidden">Kamera değiştir</button></div>`:`<div class="panel"><div class="rw" style="padding:0"><input id="bcin" inputmode="numeric" placeholder="Barkod numarası" style="flex:1"><button class="chip" data-act="bcmanual">Ara</button></div></div>`}`;
 }
 let camStream=null,scanTimer=null,scanBusy=false;
-function stopScan(){clearInterval(scanTimer);scanTimer=null;camTrack=null;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+let torchOn=false;
+function stopScan(){clearInterval(scanTimer);scanTimer=null;camTrack=null;torchOn=false;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
 function setScanMsg(t){U.scanMsg=t;const e=$('scanMsg');if(e)e.textContent=t}
 let camTrack=null,camCaps={},backCams=[];
 function camPick(){try{return localStorage.getItem('mb.cam')||''}catch(e){return ''}}
@@ -474,11 +491,12 @@ async function tuneCam(){
     const zi=$('zoom');if(zi){zi.min=camCaps.zoom.min;zi.max=Math.min(camCaps.zoom.max,8);zi.step=camCaps.zoom.step||0.1;zi.value=z;$('zval').textContent=r1(z)+'x';$('zrow').style.display='flex'}
   }
   if(adv.length)await camTrack.applyConstraints({advanced:adv}).catch(()=>{});
+  if(camCaps.torch&&$('torchBtn'))$('torchBtn').style.visibility='visible';
 }
 async function startScan(){
   stopScan();scanBusy=false;
   const v=$('cam');if(!v)return;
-  if(!('BarcodeDetector' in window)){setScanMsg('Bu cihaz kamerayla barkod okumayı desteklemiyor. Numarayı elle yaz.');return}
+  if(U.scanMode!=='food'&&!('BarcodeDetector' in window)){setScanMsg('Bu cihaz kamerayla barkod okumayı desteklemiyor. Numarayı elle yaz.');return}
   try{
     camStream=await openCam(camPick());
     if(!backCams.length){
@@ -488,9 +506,10 @@ async function startScan(){
       if(want&&want!==cur){camStream.getTracks().forEach(t=>t.stop());camStream=await openCam(want)}
     }
     if(U.scr!=='scan'){stopScan();return}
-    if(backCams.length>1&&$('camrow'))$('camrow').style.display='flex';
+    if(backCams.length>1)['camrow','camrow2'].forEach(id=>{if($(id))$(id).style.visibility='visible'});
     v.srcObject=camStream;await v.play();
     await tuneCam();
+    if(U.scanMode==='food')return;
     const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
     scanTimer=setInterval(async()=>{
       if(scanBusy||v.readyState<2)return;
@@ -541,12 +560,80 @@ async function lookupBarcode(code){
   U.fn=n;U.from='add';U.scr='food';render();window.scrollTo(0,0);
 }
 
+/* ---------- Yemek tarama (yapay zekâ) ---------- */
+const AI_MODELS=['gemini-3.6-flash','gemini-3.5-flash','gemini-3-flash-preview','gemini-2.5-flash'];
+let aiMod=null;
+async function aiModel(){
+  if(!aiMod)aiMod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
+  const {getAI,getGenerativeModel,GoogleAIBackend}=aiMod;
+  return {ai:getAI(auth.app,{backend:new GoogleAIBackend()}),getGenerativeModel};
+}
+function toJpeg(src,w,h){const m=1024,k=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.82).split(',')[1]}
+function shootFood(){const v=$('cam');if(!v||v.readyState<2)return;const b64=toJpeg(v,v.videoWidth,v.videoHeight);stopScan();analyzeFood(b64)}
+async function onGallery(file){
+  let bmp;try{bmp=await createImageBitmap(file)}catch(e){setScanMsg('Fotoğraf açılamadı.');return}
+  if(U.scanMode==='food'){stopScan();analyzeFood(toJpeg(bmp,bmp.width,bmp.height));return}
+  if(!('BarcodeDetector' in window)){setScanMsg('Bu cihaz barkod okumayı desteklemiyor. Numarayı elle yaz.');return}
+  try{const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']}).detect(bmp);
+    if(r.length)lookupBarcode(r[0].rawValue);else setScanMsg('Fotoğrafta barkod bulunamadı. Daha yakından ve net çek.')}catch(e){setScanMsg('Barkod okunamadı.')}
+}
+async function analyzeFood(b64){
+  U.scr='aires';U.ai={status:'loading',items:[]};render();window.scrollTo(0,0);
+  const prompt='Bu fotoğraftaki yiyecekleri tanı. Her yiyecek için Türkçe kısa ad, tabaktaki tahmini gram miktarı ve 100 gram başına tahmini kalori, protein, karbonhidrat ve yağ ver. Sadece JSON dizi döndür: [{"ad":"...","gram":0,"kcal":0,"protein":0,"karb":0,"yag":0}]. Yiyecek yoksa [] döndür.';
+  let lastErr='';
+  try{
+    const {ai,getGenerativeModel}=await aiModel();
+    for(const m of AI_MODELS){
+      try{
+        const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json'}});
+        const r=await model.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);
+        let txt=r.response.text().trim().replace(/^```(json)?/,'').replace(/```$/,'');
+        const arr=JSON.parse(txt);
+        U.ai={status:'done',items:(Array.isArray(arr)?arr:[]).map(x=>matchFood(x))};
+        if(U.scr==='aires')render();return;
+      }catch(e){lastErr=e.message||String(e);if(!/not found|404|not supported|unsupported/i.test(lastErr))break}
+    }
+  }catch(e){lastErr=e.message||String(e)}
+  U.ai={status:'err',items:[],err:/api.*not.*enabled|has not been used|403|PERMISSION/i.test(lastErr)?'Firebase konsolunda AI Logic açılmamış. AI Logic → Get started → Gemini Developer API.':'Analiz yapılamadı: '+lastErr.slice(0,140)};
+  if(U.scr==='aires')render();
+}
+function matchFood(x){
+  const ad=String(x.ad||'Yiyecek').trim(),q=ad.toLocaleLowerCase('tr');
+  const hit=allFoods().find(f=>f.n.toLocaleLowerCase('tr')===q)||allFoods().find(f=>f.n.toLocaleLowerCase('tr').startsWith(q));
+  return {ad,gram:Math.max(1,Math.round(+x.gram||100)),on:true,
+    food:hit||{n:ad+' (tahmini)',kcal:+x.kcal||0,p:+x.protein||0,c:+x.karb||0,f:+x.yag||0,src:'ai'},known:!!hit};
+}
+function vAires(){
+  const a=U.ai||{status:'loading',items:[]};
+  let body='';
+  if(a.status==='loading')body='<div class="panel muted">Analiz ediliyor…</div>';
+  else if(a.status==='err')body=`<div class="panel"><div class="err" style="max-width:none">${esc(a.err)}</div></div>`;
+  else if(!a.items.length)body='<div class="panel muted">Fotoğrafta yiyecek bulunamadı.</div>';
+  else body=`<div class="panel">${a.items.map((it,i)=>`<div class="airow"><input type="checkbox" class="aion" data-i="${i}" ${it.on?'checked':''}><div style="flex:1">${esc(it.food.n)}<div class="muted" style="font-size:14px">${n0(it.food.kcal*it.gram/100)} kcal · P ${r1(it.food.p*it.gram/100)} g${it.known?'':' · tahmini'}</div></div><input type="number" class="aig" data-i="${i}" value="${it.gram}" inputmode="decimal"><span class="muted">g</span></div>`).join('')}
+    <div class="muted" style="font-size:14px;margin-top:10px">Gramlar fotoğraftan tahmin edildi. Tartıyla düzeltmeyi unutma.</div>
+    <button class="btn" data-act="aiadd" style="margin-top:14px">GÜNLÜĞE EKLE</button></div>`;
+  return backTop('Yemek Tara')+body;
+}
+function aiAdd(){
+  const a=U.ai;if(!a||a.status!=='done')return;
+  document.querySelectorAll('.aig').forEach(e=>{const it=a.items[+e.dataset.i];it.gram=Math.max(0,+e.value||0)});
+  document.querySelectorAll('.aion').forEach(e=>{a.items[+e.dataset.i].on=e.checked});
+  let n=0,newFood=false;
+  a.items.forEach(it=>{if(!it.on||it.gram<=0)return;const f=it.food;
+    if(!foodBy(f.n)){S.foods=[...S.foods,f];newFood=true}
+    (S.log[U.date]=S.log[U.date]||[]).push(Object.assign({n:f.n,g:Math.round(it.gram),m:U.meal},scale(f,it.gram)));n++});
+  if(!n)return;
+  if(newFood)saveMain();saveDay(U.date);
+  U.ai=null;U.scr=null;U.view='gunluk';render();window.scrollTo(0,0);toast(n+' yiyecek eklendi');
+}
+
 /* ---------- Geri tuşu ---------- */
 let toastTimer=null;
 function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.display='none',2000)}
 function backAction(){
   const sc=U.scr;
   if(sc==='scan'){stopScan();U.scr='add'}
+  else if(sc==='aires')U.scr='scan';
   else if(sc==='food')U.scr=U.from||null;
   else if(sc==='edit')U.scr=U.fn?'food':'add';
   else if(sc==='add'){U.scr=null;U.fq=''}
@@ -610,7 +697,11 @@ function act(a,el){
     case 'clearq':U.fq='';top=false;break;
     case 'pick':{const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
     case 'newfood':U.fn=null;U.newName=U.fq.trim();U.newBc='';U.scr='edit';break;
-    case 'scan':U.scr='scan';U.scanMsg='';break;
+    case 'scan':U.scr='scan';U.scanMsg='';U.scanMode=U.scanMode||'barcode';break;
+    case 'smode':U.scanMode=d.t;U.scanMsg='';top=false;break;
+    case 'torch':torchOn=!torchOn;if(camTrack)camTrack.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});return;
+    case 'shoot':shootFood();return;
+    case 'aiadd':aiAdd();return;
     case 'camswitch':switchCam();return;
     case 'refocus':refocus();return;
     case 'bcmanual':{const v=($('bcin').value||'').replace(/\D/g,'');if(v.length>=6)lookupBarcode(v);return}
@@ -652,6 +743,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='dateSel'){if(t.value){U.date=t.value;render()}return}
   if(t.id==='mealSel'){U.meal=t.value;return}
   if(t.id==='funit'){updTiles();return}
+  if(t.id==='gal'&&t.files&&t.files[0]){onGallery(t.files[0]);return}
   if(t.dataset.plan!=null){S.plan={...S.plan,[t.dataset.plan]:t.value};saveMain();return}
   if(t.classList.contains('set')){const w=ensureW();w.exs[+t.dataset.i].sets[+t.dataset.j]=t.value;saveDay(U.date)}
 });
@@ -660,7 +752,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan,aires:vAires}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(!exitArmed)pushGuard();
