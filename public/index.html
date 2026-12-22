@@ -103,6 +103,11 @@ body.full nav,body.gate nav{display:none}
 .gatebox .btn{max-width:320px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border-radius:999px;padding:14px 22px;font-weight:600;font-size:17px;width:100%;max-width:320px}
 .err{color:var(--red);font-size:15px;max-width:320px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a4256;color:var(--text);padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;pointer-events:none}
+.scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox i{position:absolute;left:12%;right:12%;top:42%;height:16%;border:3px solid var(--acc);border-radius:12px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--card);border-radius:999px;padding:14px 26px;font-size:17px;font-weight:600;color:var(--acc);display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #0008;z-index:6}
 </style>
 </head>
 <body class="gate">
@@ -203,7 +208,7 @@ function saveDay(d){
 let pendingRender=false;
 function softRender(){
   const a=document.activeElement;
-  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pendingRender=true;return}
+  if(U.scr==='scan'||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pendingRender=true;return}
   render();
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(softRender,0)}});
@@ -287,7 +292,7 @@ function resultsHTML(){
     const fs=seen.map(foodBy).filter(Boolean);return fs.length?fs.map(foodRow).join(''):'<div class="li muted">Henüz yok</div>'}
   const q=U.fq.trim().toLocaleLowerCase('tr');
   if(!q){return S.recent.length?S.recent.map(s=>`<div class="li" data-act="setq" data-q="${esc(s)}"><span class="muted" style="font-size:22px">🕘</span><span class="nm">${esc(s)}</span><span class="muted" style="font-size:22px">↖</span></div>`).join(''):allFoods().map(foodRow).join('')}
-  const m=allFoods().filter(f=>f.n.toLocaleLowerCase('tr').includes(q));
+  const m=allFoods().filter(f=>f.n.toLocaleLowerCase('tr').includes(q)||(f.bc&&f.bc.includes(q)));
   return m.map(foodRow).join('')+`<div class="li" data-act="newfood"><span class="g" style="font-size:26px">+</span><span class="nm">“${esc(U.fq.trim())}” ekle</span></div>`;
 }
 function vAdd(){
@@ -295,7 +300,8 @@ function vAdd(){
   return `<div class="top"><button class="ic" data-act="close" style="background:none;font-size:24px" aria-label="Kapat">✕</button><div style="flex:1"><select id="mealSel" class="msel">${mo}</select><div class="muted" style="font-size:15px">${fmtDate(U.date)}</div></div></div>
   <div class="tabs"><button class="${U.addTab==='ara'?'on':''}" data-act="atab" data-t="ara">Yiyecekler</button><button class="${U.addTab==='son'?'on':''}" data-act="atab" data-t="son">Son Yenenler</button></div>
   ${U.addTab==='ara'?`<div class="search">🔍<input id="fsearch" placeholder="Yiyecek ara" value="${esc(U.fq)}" autocomplete="off"><button data-act="clearq" class="muted" aria-label="Temizle">✕</button></div>`:''}
-  <div id="fres">${resultsHTML()}</div>`;
+  <div id="fres" style="padding-bottom:90px">${resultsHTML()}</div>
+  <button class="fab" data-act="scan">▥ Barkod Okut</button>`;
 }
 
 /* ---------- Yiyecek detayı ---------- */
@@ -315,9 +321,10 @@ function vFood(){
   <div class="lbl">${labelHTML(f)}<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button></div>`;
 }
 function vEdit(){
-  const isNew=!U.fn,f=isNew?{n:U.newName}:(foodBy(U.fn)||{});
+  const isNew=!U.fn,f=isNew?{n:U.newName,bc:U.newBc||undefined}:(foodBy(U.fn)||{});
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${isNew?'Yeni Yiyecek':'Düzenle'}</h1></div>
   <div class="panel"><div class="fld"><span>Ad</span><input id="e_n" value="${esc(f.n||'')}" ${isNew?'':'readonly'} style="width:62%"></div>
+  ${f.bc?`<div class="fld"><span>Barkod</span><span class="muted">${esc(f.bc)}</span></div>`:''}
   <div class="muted" style="margin:16px 0 4px">100 g başına</div>
   ${[['kcal','Kalori','kcal'],...NUT].map(([k,nm,u])=>`<div class="fld"><span>${nm} <span class="muted">${u}</span></span><input id="e_${k}" type="number" inputmode="decimal" value="${f[k]??''}"></div>`).join('')}
   <div class="fld"><span>1 adet <span class="muted">g</span></span><input id="e_piece" type="number" inputmode="decimal" value="${f.piece??''}"></div>
@@ -429,6 +436,84 @@ function vAntrenman(){
   return topMain('Antrenman',calIcon())+`<div class="seg"><button class="${U.aTab==='bugun'?'on':''}" data-act="aseg" data-t="bugun">Bugün</button><button class="${U.aTab==='program'?'on':''}" data-act="aseg" data-t="program">Program</button></div>`+(U.aTab==='bugun'?vBugun():vProgram());
 }
 
+/* ---------- Barkod ---------- */
+function vScan(){
+  return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>Barkod Okut</h1></div>
+  <div class="scanbox"><video id="cam" playsinline muted></video><i></i></div>
+  <div class="panel"><div class="muted" id="scanMsg" style="margin-bottom:10px">${esc(U.scanMsg||'Barkodu çerçeveye getir')}</div>
+  <div class="rw" style="padding:0"><input id="bcin" inputmode="numeric" placeholder="Barkod numarası" style="flex:1"><button class="chip" data-act="bcmanual">Ara</button></div></div>`;
+}
+let camStream=null,scanTimer=null,scanBusy=false;
+function stopScan(){clearInterval(scanTimer);scanTimer=null;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+function setScanMsg(t){U.scanMsg=t;const e=$('scanMsg');if(e)e.textContent=t}
+async function startScan(){
+  stopScan();scanBusy=false;
+  const v=$('cam');if(!v)return;
+  if(!('BarcodeDetector' in window)){setScanMsg('Bu cihaz kamerayla barkod okumayı desteklemiyor. Numarayı elle yaz.');return}
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    if(U.scr!=='scan'){stopScan();return}
+    v.srcObject=camStream;await v.play();
+    const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+    scanTimer=setInterval(async()=>{
+      if(scanBusy||v.readyState<2)return;
+      try{const r=await det.detect(v);if(r.length&&!scanBusy){scanBusy=true;if(navigator.vibrate)navigator.vibrate(60);lookupBarcode(r[0].rawValue)}}catch(e){}
+    },300);
+  }catch(e){setScanMsg('Kameraya erişilemedi. İzin verip tekrar dene ya da numarayı elle yaz.')}
+}
+function num(x){return x==null||x===''||isNaN(+x)?undefined:+x}
+async function lookupBarcode(code){
+  stopScan();scanBusy=true;
+  const local=allFoods().find(f=>f.bc===code);
+  if(local){U.fn=local.n;U.from='add';U.scr='food';render();window.scrollTo(0,0);return}
+  setScanMsg('Aranıyor… ('+code+')');
+  let p=null;
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_tr,brands,nutriments');
+    const j=await r.json();if(j&&j.status===1)p=j.product;
+  }catch(e){}
+  const nu=p&&p.nutriments||{};
+  let kcal=num(nu['energy-kcal_100g']);if(kcal==null&&num(nu.energy_100g)!=null)kcal=num(nu.energy_100g)/4.184;
+  const nm=p&&(p.product_name_tr||p.product_name||'').trim();
+  if(!p||!nm||kcal==null){
+    U.fn=null;U.newName=nm||'';U.newBc=code;U.scr='edit';render();window.scrollTo(0,0);
+    toast(p?'Ürün bulundu ama besin değeri eksik, paketten gir':'Ürün bulunamadı, paketten ekle');return;
+  }
+  const brand=(p.brands||'').split(',')[0].trim();
+  let n=brand&&!nm.toLocaleLowerCase('tr').includes(brand.toLocaleLowerCase('tr'))?nm+' ('+brand+')':nm;
+  if(foodBy(n))n+=' · '+code.slice(-4);
+  const mg=v=>v==null?undefined:v*1000;
+  const o={n,bc:code,src:'off',kcal:Math.round(kcal*10)/10,p:num(nu.proteins_100g),c:num(nu.carbohydrates_100g),f:num(nu.fat_100g),
+    sf:num(nu['saturated-fat_100g']),tf:num(nu['trans-fat_100g']),mf:num(nu['monounsaturated-fat_100g']),pf:num(nu['polyunsaturated-fat_100g']),
+    s:num(nu.sugars_100g),fi:num(nu.fiber_100g),na:mg(num(nu.sodium_100g)),ch:mg(num(nu.cholesterol_100g)),k:mg(num(nu.potassium_100g))};
+  Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});
+  S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();
+  U.fn=n;U.from='add';U.scr='food';render();window.scrollTo(0,0);
+}
+
+/* ---------- Geri tuşu ---------- */
+let toastTimer=null;
+function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.style.display='none',2000)}
+function backAction(){
+  const sc=U.scr;
+  if(sc==='scan'){stopScan();U.scr='add'}
+  else if(sc==='food')U.scr=U.from||null;
+  else if(sc==='edit')U.scr=U.fn?'food':'add';
+  else if(sc==='add'){U.scr=null;U.fq=''}
+  else U.scr=null;
+}
+let exitArmed=false,guardOn=false;
+function pushGuard(){if(!guardOn){history.pushState({mb:1},'');guardOn=true}}
+addEventListener('popstate',()=>{
+  guardOn=false;
+  if(!me()||!ready)return;
+  if(U.scr){backAction();render();window.scrollTo(0,0);pushGuard();return}
+  if(U.view!=='gunluk'){U.view='gunluk';render();window.scrollTo(0,0);pushGuard();return}
+  if(exitArmed)return;
+  exitArmed=true;toast('Çıkmak için tekrar bas');
+  setTimeout(()=>{exitArmed=false;pushGuard()},2000);
+});
+
 /* ---------- Olaylar ---------- */
 function curG(f){const q=+$('fqty').value||0;return $('funit').value==='adet'&&f.piece?q*f.piece:q}
 function updTiles(){const f=foodBy(U.fn);if(f&&$('tiles'))$('tiles').innerHTML=tilesHTML(f,curG(f))}
@@ -465,8 +550,8 @@ function act(a,el){
     case 'go':U.view=d.v;U.scr=null;break;
     case 'prog':U.view='antrenman';U.aTab='program';U.scr=null;break;
     case 'scr':U.scr=d.s;break;
-    case 'close':U.scr=null;U.fq='';break;
-    case 'back':U.scr=U.scr==='food'?(U.from||null):U.scr==='edit'?(U.fn?'food':'add'):null;break;
+    case 'close':stopScan();U.scr=null;U.fq='';break;
+    case 'back':backAction();break;
     case 'setdate':U.date=d.d;top=false;break;
     case 'add':U.meal=d.m;U.scr='add';U.fq='';U.addTab='ara';break;
     case 'search':U.meal=mealByTime();U.scr='add';U.fq='';U.addTab='ara';break;
@@ -474,9 +559,12 @@ function act(a,el){
     case 'setq':U.fq=d.q;top=false;break;
     case 'clearq':U.fq='';top=false;break;
     case 'pick':{const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
-    case 'newfood':U.fn=null;U.newName=U.fq.trim();U.scr='edit';break;
+    case 'newfood':U.fn=null;U.newName=U.fq.trim();U.newBc='';U.scr='edit';break;
+    case 'scan':U.scr='scan';U.scanMsg='';break;
+    case 'bcmanual':{const v=($('bcin').value||'').replace(/\D/g,'');if(v.length>=6)lookupBarcode(v);return}
     case 'edit':U.scr='edit';break;
     case 'saveedit':{const n=$('e_n').value.trim();if(!n||$('e_kcal').value==='')return;const o={n};
+      const old=U.fn?foodBy(U.fn):null,bc=old?old.bc:U.newBc;if(bc)o.bc=bc;if(old&&old.src)o.src=old.src;U.newBc='';
       NK.forEach(k=>{const v=$('e_'+k).value;if(v!=='')o[k]=+v});const pc=+$('e_piece').value;if(pc>0)o.piece=pc;
       S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();U.fn=n;U.scr='food';break}
     case 'addfood':{const f=foodBy(U.fn);if(!f)return;const g=curG(f);if(g<=0)return;
@@ -518,9 +606,12 @@ document.addEventListener('change',e=>{const t=e.target;
 function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  if(U.scr!=='scan')stopScan();
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
+  if(!exitArmed)pushGuard();
+  if(U.scr==='scan')startScan();
 }
 
 /* ---------- Başlat ---------- */
