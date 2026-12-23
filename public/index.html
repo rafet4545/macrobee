@@ -327,7 +327,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor'];
+const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds'];
 
 /* ---------- Yardımcılar ---------- */
 function p2(n){return String(n).padStart(2,'0')}
@@ -398,7 +398,20 @@ function softRender(){
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(softRender,0)}});
 
-function onReady(meta){const first=!ready;ready=true;persistCache();if(first)render();else if(!meta.hasPendingWrites)softRender()}
+function seedOnce(){
+  if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
+  migrate();ensureAnchor();
+  const pi=planFor(today()).pi,cur=progDay(pi);
+  S.seeds={...(S.seeds||{}),omuz1:true};
+  if(cur.items.length)return true;
+  const list=[['Dambıl omuz press',3,10,120,120],['Lateral raise',4,15,90,120],['Kablo lateral raise',3,15,60,120],['Ters fly',3,15,60,120],['Face pull',3,15,60,0]];
+  const moves=[...S.moves],items=[];
+  list.forEach(([n,sets,reps,rs,rn])=>{let m=moves.find(x=>x.n.toLocaleLowerCase('tr')===n.toLocaleLowerCase('tr'));if(!m){m={id:uid(),n};moves.push(m)}
+    items.push({mid:m.id,sets,mode:'reps',reps,secs:60,restSet:rs,restNext:rn})});
+  const prog=JSON.parse(JSON.stringify(S.prog||{}));prog[pi]={off:false,name:'Omuz',items};
+  S.moves=moves;S.prog=prog;return true;
+}
+function onReady(meta){if(!meta.fromCache&&seedOnce())saveMain();const first=!ready;ready=true;persistCache();if(first)render();else if(!meta.hasPendingWrites)softRender()}
 function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
   unsub.forEach(f=>f());unsub=[];
