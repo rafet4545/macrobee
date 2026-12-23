@@ -104,6 +104,32 @@ body.full nav,body.gate nav{display:none}
 .gatebox .btn{max-width:320px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border-radius:999px;padding:14px 22px;font-weight:600;font-size:17px;width:100%;max-width:320px}
 .err{color:var(--red);font-size:15px;max-width:320px}
+.media{background:#1b2130;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+.media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+.media.big{width:100%;aspect-ratio:4/3;margin-bottom:14px}.media.big img,.media.big video{object-fit:contain;background:#000}
+.media.thumb{width:56px;height:56px;flex:none}
+.media.form{width:100%;max-width:340px;aspect-ratio:3/4;margin:auto}
+.media.empty::after{content:'📷';opacity:.35;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 12px}
+.ch{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+.cd{position:relative;aspect-ratio:1;border-radius:8px;background:var(--card2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:13px;overflow:hidden;cursor:pointer}
+.cd .media{position:absolute;inset:0;border-radius:0}.cd span{position:relative;z-index:1;text-shadow:0 1px 3px #000}
+.cd.done{box-shadow:inset 0 0 0 2px var(--acc)}.cd.missed{box-shadow:inset 0 0 0 2px var(--red)}.cd.plan{box-shadow:inset 0 0 0 1px #8d96a8}.cd.partial{box-shadow:inset 0 0 0 2px var(--warn)}.cd.off{opacity:.6}.cd.dim{opacity:.3}.cd.today span{color:var(--yel);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 14px;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend i.done{border:2px solid var(--acc)}.legend i.missed{border:2px solid var(--red)}.legend i.plan{border:1px solid #8d96a8}.legend i.partial{border:2px solid var(--warn)}
+.pitem{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px}
+.pgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.pgrid input,.pgrid select{width:100%}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid #586176}.dots i.on{background:var(--acc);border-color:var(--acc)}
+.timer{text-align:center;margin:14px 0 0;padding:14px;border-radius:14px;background:#0f1a2b}.timer.set{background:#123222}.timer .tv{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+.wkc h2{font-size:28px;margin:4px 0 6px}.setline{font-size:20px;font-weight:600}
+.banner{margin:12px;padding:12px 14px;border-radius:12px;background:#3a2418;color:var(--warn)}
+.seg button{font-size:14px;padding:9px 4px}
+.tog{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.mvrow{display:flex;align-items:center;gap:10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px}.cmp .media{aspect-ratio:3/4;width:100%}
+label.chip{cursor:pointer;display:inline-block}
+.btn2:disabled{opacity:.4}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a4256;color:var(--text);padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;pointer-events:none}
 .scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
@@ -153,7 +179,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads'];
+const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor'];
 
 /* ---------- Yardımcılar ---------- */
 function p2(n){return String(n).padStart(2,'0')}
@@ -178,7 +204,7 @@ function defMain(){return{foods:[],weights:{},recent:[],name:'',
   exercises:['Frog Calls','Pull Up','Chin Up','Geniş Sınav','5-5-5 Iso Hold','Monkey Walk on Bar'],
   plan:{0:'antrenman',1:'off',2:'antrenman',3:'off',4:'antrenman',5:'antrenman',6:'off'},
   deloads:[]}}
-let S=Object.assign(defMain(),{log:{},workouts:{}});
+let S=Object.assign(defMain(),{log:{},workouts:{},wo:{}});
 let U={view:'gunluk',date:today(),scr:null,meal:'kahvalti',addTab:'ara',fq:'',fn:null,from:null,newName:'',rTab:'kal',rOff:0,aTab:'bugun'};
 let user=null, db=null, auth=null, ready=false, unsub=[];
 const CKEY='macrobee.cache';
@@ -187,7 +213,7 @@ function me(){return user||cachedUser}
 let cacheTimer=null;
 function persistCache(){const u=me();if(!u)return;clearTimeout(cacheTimer);cacheTimer=setTimeout(()=>{try{localStorage.setItem(CKEY,JSON.stringify({u:{uid:u.uid,photoURL:u.photoURL||'',email:u.email||''},S}))}catch(e){}},500)}
 function clearCache(){try{localStorage.removeItem(CKEY)}catch(e){}}
-function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});return true}}catch(e){}return false}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{},wo:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});if(!S.wo)S.wo={};migrate();return true}}catch(e){}return false}
 
 /* ---------- Firebase ---------- */
 async function loadFirebase(){
@@ -214,7 +240,7 @@ function saveMain(){
 function saveDay(d){
   persistCache();
   if(!user){pendDays.add(d);return}
-  setDoc(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs}).catch(e=>console.error(e));
+  setDoc(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null}).catch(e=>console.error(e));
 }
 let pendingRender=false;
 function softRender(){
@@ -230,15 +256,15 @@ function startData(){
   unsub.forEach(f=>f());unsub=[];
   let gotMain=false,gotDays=false;
   unsub.push(onSnapshot(userDoc(),snap=>{
-    if(snap.exists()){const o=snap.data();MAIN_KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.settings=Object.assign(defMain().settings,o.settings||{})}
-    else if(!snap.metadata.fromCache){const o=defMain();o.name=(user.displayName||'').split(' ')[0];Object.assign(S,o);saveMain()}
+    if(snap.exists()){const o=snap.data();MAIN_KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});S.settings=Object.assign(defMain().settings,o.settings||{});if(migrate()&&!snap.metadata.fromCache)saveMain()}
+    else if(!snap.metadata.fromCache){const o=defMain();o.name=(user.displayName||'').split(' ')[0];Object.assign(S,o);delete S.moves;delete S.prog;migrate();saveMain()}
     if(!snap.exists()&&snap.metadata.fromCache)return;
     gotMain=true;if(gotDays)onReady(snap.metadata)
   },dbErr));
   unsub.push(onSnapshot(collection(db,'users',user.uid,'days'),snap=>{
-    const log={},wo={};
-    snap.forEach(d=>{const o=d.data();if(o.log&&o.log.length)log[d.id]=o.log;if(o.exs&&o.exs.length)wo[d.id]={exs:o.exs}});
-    S.log=log;S.workouts=wo;
+    const log={},wo={},wk={};
+    snap.forEach(d=>{const o=d.data();if(o.log&&o.log.length)log[d.id]=o.log;if(o.exs&&o.exs.length)wo[d.id]={exs:o.exs};if(o.wo)wk[d.id]=o.wo});
+    S.log=log;S.workouts=wo;S.wo=wk;
     gotDays=true;if(gotMain)onReady(snap.metadata)
   },dbErr));
 }
@@ -286,13 +312,14 @@ function vGunluk(){
   const meals=MEALS.map(([k,nm,e])=>{const its=items.map((x,i)=>[x,i]).filter(([x])=>(x.m||'ara')===k);
     const kc=its.reduce((a,[x])=>a+(x.kcal||0),0);
     return `<div class="meal"><div class="mh"><span class="e">${e}</span><h3>${nm}</h3>${its.length?`<span class="kc">${n0(kc)}</span>`:''}<button class="plus" data-act="add" data-m="${k}" aria-label="${nm} ekle">+</button></div>${its.map(([x,i])=>`<div class="it"><div class="nm">${esc(x.n)}<small>${x.g} g</small></div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
-  const dow=dowOf(U.date),off=S.plan[dow]==='off',dl=deloadOn(U.date);
+  const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=progDay(planFor(U.date).pi),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
   const pct=g.kcal?n0(t.kcal/g.kcal*100):0;
   return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
   `<div class="week"><div class="days">${days}</div><div class="streak"><b>${logged} 🔥</b>Bu hafta her gün kaydet</div></div>
   <div class="sum"><div>Yağ<b>${r1(t.f)}</b></div><div>Karb<b>${r1(t.c)}</b></div><div>Prot<b>${r1(t.p)}</b></div><div>Hedef<b>${g.kcal}</b></div><div class="k">Kalori<b>${n0(t.kcal)}</b></div></div>
   ${meals}
-  <div class="meal" data-act="go" data-v="antrenman" style="cursor:pointer"><div class="mh"><span class="e">🏃</span><h3 style="font-weight:400;color:var(--muted)">${off?'Off günü':'Antrenman günü'}${dl?' · Deload':''}</h3><span class="muted">›</span></div></div>
+  <div class="meal" data-act="go" data-v="antrenman" style="cursor:pointer"><div class="mh"><span class="e">🏃</span><h3 style="font-weight:400;color:${wst==='done'?'var(--acc)':wst==='missed'?'var(--red)':'var(--muted)'}">${esc(WL[wst])}${dl?' · Deload':''}</h3><span class="muted">›</span></div></div>
+  <div class="meal"><div class="mh"><span class="e">📷</span><h3 style="font-weight:400;color:var(--muted)">Form fotoğrafı ${formDays.has(U.date)?'<span class="g">✓</span>':''}</h3><label class="plus" aria-label="Form fotoğrafı ekle">+<input type="file" accept="image/*" class="formIn" data-d="${U.date}" hidden></label></div></div>
   <div class="summary"><span>Kalan Kalori</span><b>${n0(g.kcal-t.kcal)}</b><span>Alınan Kalori</span><b>${n0(t.kcal)}</b><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div><span class="muted"><i>Hedefin %${pct}</i></span><b><i>${g.kcal}</i></b><span>Protein</span><b>${n0(t.p)} / ${g.protein} g</b></div>`;
 }
 
@@ -420,31 +447,237 @@ function vHedef(){const g=S.settings;
   <div class="fld"><span>Yağ <span class="muted">g</span></span><input id="tf" type="number" value="${g.fat}"></div>
   <button class="btn" data-act="savegoal" style="margin-top:18px">KAYDET</button></div>`;
 }
-function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts})}
+function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts,moves:S.moves,prog:S.prog,anchor:S.anchor,wo:S.wo})}
 function vYedek(){
   return backTop('Ayarlar ve Yedek')+`<div class="panel"><div class="fld"><span>Ad</span><input id="uname" value="${esc(S.name||'')}" style="width:60%"></div><button class="chip" data-act="savename" style="margin-top:12px">Kaydet</button></div>
   <div class="panel"><button class="btn" data-act="copy">Yedeği Kopyala</button><textarea readonly style="width:100%;height:80px;margin-top:10px">${esc(exportJSON())}</textarea></div>
-  <div class="panel"><textarea id="imp" placeholder="Yedeği yapıştır" style="width:100%;height:80px"></textarea><button class="btn2" data-act="import" style="margin-top:10px">İçe Aktar</button></div>`;
+  <div class="panel"><textarea id="imp" placeholder="Yedeği yapıştır" style="width:100%;height:80px"></textarea><button class="btn2" data-act="import" style="margin-top:10px">İçe Aktar</button></div>
+  <div class="panel"><h3>Fotoğraf ve videolar</h3><div class="muted" style="margin-bottom:12px">Form fotoğrafları ve hareket görselleri sadece bu telefonda duruyor. Ara ara yedek al.</div>
+  <button class="btn" data-act="mbak">Fotoğrafları Yedekle (.zip)</button>
+  <label class="btn2" style="display:block;text-align:center;margin-top:10px">Yedekten Geri Yükle<input type="file" accept=".zip,application/zip" class="zipIn" hidden></label></div>`;
 }
 
 /* ---------- Antrenman ---------- */
-function vBugun(){
-  const dow=dowOf(U.date),off=S.plan[dow]==='off',dl=deloadOn(U.date),ld=lastDeload(U.date),since=ld?diffD(ld,U.date):null;
-  const w=S.workouts[U.date]||{exs:[]};
-  const warn=!dl&&(since===null||since>=35)?`<div class="rw" style="margin-top:10px"><span style="color:var(--warn)">${since===null?'Deload yok':since+' gündür deload yok'}</span><button class="chip" data-act="markdeload">Deload yap</button></div>`:'';
-  return `<div class="panel"><div style="font-size:21px;font-weight:700">${fmtDate(U.date)}</div><div class="muted" style="margin-top:4px">${off?'Off':'Antrenman'}${dl?' · <span style="color:var(--warn)">Deload</span>':''}</div>${warn}</div>
-  ${w.exs.map((e,i)=>{const ls=lastSets(e.n);return `<div class="panel"><div class="rw" style="padding:0"><b style="font-size:18px">${esc(e.n)}</b><button class="x" data-act="delex" data-i="${i}" aria-label="Kaldır">✕</button></div>${ls?`<div class="muted" style="margin-top:4px">Son: ${ls.map(esc).join(', ')}</div>`:''}
-    <div class="sets">${e.sets.map((v,j)=>`<input class="set" type="number" inputmode="numeric" data-i="${i}" data-j="${j}" value="${esc(v)}" placeholder="${j+1}">`).join('')}<button class="chip" data-act="addset" data-i="${i}">+</button></div></div>`}).join('')}
-  <div class="panel"><div class="rw" style="padding:0"><select id="exsel" style="flex:1">${S.exercises.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select><button class="chip" data-act="addex">Ekle</button></div></div>`;
+/* ---------- Medya (sadece bu cihazda) ---------- */
+let idbP=null;
+function idb(){if(!idbP)idbP=new Promise((res,rej)=>{const r=indexedDB.open('macrobee-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return idbP}
+function idbReq(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('m',mode);const r=fn(t.objectStore('m'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}))}
+const mPut=(k,b)=>idbReq('readwrite',s=>s.put(b,k));
+const mGet=k=>idbReq('readonly',s=>s.get(k)).then(r=>r||null).catch(()=>null);
+const mDel=k=>idbReq('readwrite',s=>s.delete(k));
+const mKeys=()=>idbReq('readonly',s=>s.getAllKeys()).then(r=>r||[]);
+const urlCache=new Map();
+async function mURL(k){if(urlCache.has(k))return urlCache.get(k);const b=await mGet(k);const u=b?{u:URL.createObjectURL(b),v:/^video/.test(b.type)}:null;urlCache.set(k,u);return u}
+function mDrop(k){const c=urlCache.get(k);if(c)URL.revokeObjectURL(c.u);urlCache.delete(k)}
+let formDays=new Set();
+mKeys().then(ks=>{ks.forEach(k=>{if(String(k).startsWith('form:'))formDays.add(String(k).slice(5))});softRender()}).catch(()=>{});
+function mediaEl(k,cls){return `<div class="media ${cls||''}" data-media="${esc(k)}"></div>`}
+async function hydrate(){for(const el of document.querySelectorAll('[data-media]:not([data-h])')){el.dataset.h=1;const m=await mURL(el.dataset.media);if(!m){el.classList.add('empty');continue}el.innerHTML=m.v?`<video src="${m.u}" autoplay loop muted playsinline></video>`:`<img src="${m.u}" alt="">`}}
+async function shrink(file,max,q){
+  if(/gif|video/.test(file.type))return file;
+  const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',q));
 }
-function vProgram(){
-  return `<div class="panel"><h3>Haftalık Plan</h3>${DAYL.map((d,i)=>`<div class="fld"><span>${d}</span><select data-plan="${i}"><option value="antrenman"${S.plan[i]!=='off'?' selected':''}>Antrenman</option><option value="off"${S.plan[i]==='off'?' selected':''}>Off</option></select></div>`).join('')}</div>
-  <div class="panel"><h3>Egzersizler</h3>${S.exercises.map((x,i)=>`<div class="rw" style="border-bottom:1px solid var(--line)"><span>${esc(x)}</span><button class="x" data-act="rmex" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}
-    <div class="rw" style="margin-top:8px"><input id="newex" placeholder="Yeni egzersiz" style="flex:1"><button class="chip" data-act="addexlist">Ekle</button></div></div>
+async function setFormPhoto(d,file){
+  try{const b=await shrink(file,1600,0.85);await mPut('form:'+d,b);mDrop('form:'+d);formDays.add(d);toast('Form fotoğrafı kaydedildi');render()}catch(e){toast('Fotoğraf kaydedilemedi')}
+}
+async function setMoveMedia(id,file){
+  if(file.size>40e6){toast('Dosya çok büyük (en fazla 40 MB)');return}
+  try{const b=await shrink(file,900,0.85);await mPut('move:'+id,b);mDrop('move:'+id);
+    S.moves=S.moves.map(m=>m.id===id?{...m,media:true}:m);saveMain();render()}catch(e){toast('Görsel kaydedilemedi')}
+}
+async function jszip(){if(!window.JSZip)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});return window.JSZip}
+async function backupMedia(el){
+  try{el.textContent='Hazırlanıyor…';const Z=await jszip(),z=new Z();const ks=await mKeys();let n=0;
+    for(const k of ks){const b=await mGet(k);if(!b)continue;const ext=(b.type.split('/')[1]||'bin').replace('jpeg','jpg').replace('quicktime','mov');z.file(String(k).replace(':','__')+'.'+ext,b);n++}
+    if(!n){el.textContent='Yedeklenecek fotoğraf yok';return}
+    const blob=await z.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='a-macrobee-fotograflar-'+today()+'.zip';document.body.appendChild(a);a.click();a.remove();
+    el.textContent=n+' dosya indirildi ✓'}catch(e){el.textContent='Yedeklenemedi'}
+}
+async function restoreMedia(file){
+  try{const Z=await jszip();const z=await Z.loadAsync(file);let n=0;
+    for(const name of Object.keys(z.files)){const f=z.files[name];if(f.dir)continue;
+      const base=name.split('/').pop(),key=base.replace(/\.[^.]+$/,'').replace('__',':'),ext=base.split('.').pop().toLowerCase();
+      if(!/^(form|move):/.test(key))continue;
+      const type=ext==='jpg'?'image/jpeg':/^(mp4|webm)$/.test(ext)?'video/'+ext:ext==='mov'?'video/quicktime':'image/'+ext;
+      await mPut(key,new Blob([await f.async('arraybuffer')],{type}));mDrop(key);if(key.startsWith('form:'))formDays.add(key.slice(5));n++}
+    toast(n+' dosya geri yüklendi');render()}catch(e){toast('Yedek dosyası okunamadı')}
+}
+
+/* ---------- Program ---------- */
+function uid(){return Math.random().toString(36).slice(2,9)}
+function migrate(){
+  let ch=false;
+  if(!Array.isArray(S.moves)){S.moves=(S.exercises||[]).map(n=>({id:uid(),n}));ch=true}
+  if(!S.prog||typeof S.prog!=='object'){S.prog={};for(let i=0;i<7;i++)S.prog[i]={off:(S.plan||{})[i]==='off',name:'',items:[]};ch=true}
+  return ch;
+}
+function moveBy(id){return (S.moves||[]).find(m=>m.id===id)}
+function progDay(pi){const p=S.prog&&S.prog[pi];return p?{off:!!p.off,name:p.name||'',items:p.items||[]}:{off:true,name:'',items:[]}}
+function isTrain(p){return !p.off&&p.items.length>0}
+function ensureAnchor(){if(!S.anchor)S.anchor={date:today(),pi:dowOf(today())}}
+function planFor(date){
+  const A=S.anchor;if(!A||date<A.date)return{pi:dowOf(date),missed:false};
+  let pi=A.pi,d=A.date,missed=false;const t=today();
+  while(d<date){const fin=S.wo[d]&&S.wo[d].fin;
+    if(d<t&&isTrain(progDay(pi))&&!fin)missed=true;else{missed=false;pi=(pi+1)%7}
+    d=addD(d,1)}
+  return{pi,missed};
+}
+function dayStatus(d){
+  const w=S.wo[d];if(w&&w.fin)return'done';
+  const pd=progDay(planFor(d).pi);
+  if(!isTrain(pd))return'off';
+  if(d<today())return S.anchor&&d>=S.anchor.date?'missed':'none';
+  if(w&&w.items&&w.items.some(i=>i.doneSets>0))return'partial';
+  return'plan';
+}
+function fmtSec(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+p2(s%60)}
+function itemTxt(it){return `${it.sets} set × ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}`}
+
+/* ---------- Antrenman ekranları ---------- */
+function vAntrenman(){
+  const tabs=[['bugun','Bugün'],['program','Program'],['hareket','Hareketler'],['takvim','Takvim']];
+  const body={bugun:vToday,program:vProgEdit,hareket:vMoves,takvim:vCal}[U.aTab]||vToday;
+  return topMain('Antrenman',U.aTab==='bugun'?calIcon():'')+`<div class="seg">${tabs.map(([k,n])=>`<button class="${U.aTab===k?'on':''}" data-act="aseg" data-t="${k}">${n}</button>`).join('')}</div>`+body();
+}
+function vToday(){
+  const d=U.date,pf=planFor(d),pd=progDay(pf.pi),w=S.wo[d],st=dayStatus(d),dl=deloadOn(d),ld=lastDeload(d),since=ld?diffD(ld,d):null;
+  let h='';
+  if(pf.missed)h+=`<div class="banner">Önceki antrenman kaçırıldı, program 1 gün kaydı.</div>`;
+  if(!S.moves.length)return h+`<div class="panel"><div class="muted">Önce Hareketler sekmesinden hareketlerini ekle, sonra Program sekmesinden günlere dağıt.</div></div>`;
+  const items=w&&w.items?w.items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}));
+  h+=`<div class="panel"><div style="font-size:21px;font-weight:700">${fmtDate(d)}</div><div class="muted" style="margin-top:4px">${st==='off'?'Off günü':esc(pd.name||(w&&w.name)||'Antrenman günü')}${dl?' · <span style="color:var(--warn)">Deload</span>':''}</div>
+   ${!dl&&st!=='off'&&(since===null||since>=35)?`<div class="rw" style="margin-top:8px"><span style="color:var(--warn)">${since===null?'Deload yok':since+' gündür deload yok'}</span><button class="chip" data-act="markdeload">Deload yap</button></div>`:''}</div>`;
+  if(st!=='off'||(w&&w.items)){
+    h+=`<div class="panel">${items.map(it=>{const mv=moveBy(it.mid);return `<div class="rw" style="border-bottom:1px solid var(--line);gap:12px">${mv&&mv.media?mediaEl('move:'+mv.id,'thumb'):'<div class="media thumb empty"></div>'}<div style="flex:1"><b>${esc(it.n)}</b><div class="muted" style="font-size:14px">${itemTxt(it)}</div></div>${it.doneSets>=it.sets?'<span class="g">✓</span>':it.doneSets?`<span class="muted">${it.doneSets}/${it.sets}</span>`:''}</div>`}).join('')}
+    <div style="margin-top:14px">${st==='done'?'<div class="g" style="font-size:18px;font-weight:700;text-align:center">Antrenman tamamlandı ✓</div>':`<button class="btn" data-act="wkstart" data-d="${d}">${w&&w.items&&w.items.some(i=>i.doneSets)?'DEVAM ET':'ANTRENMANA BAŞLA'}</button>`}</div></div>`;
+  }
+  h+=`<div class="panel"><div class="rw" style="padding:0"><span>📷 Form fotoğrafı ${formDays.has(d)?'<span class="g">✓</span>':''}</span><label class="chip">${formDays.has(d)?'Değiştir':'Ekle'}<input type="file" accept="image/*" class="formIn" data-d="${d}" hidden></label></div>${formDays.has(d)?`<div style="margin-top:12px">${mediaEl('form:'+d,'form')}</div>`:''}</div>`;
+  return h;
+}
+function minVal(s){return s==null?'':r1(s/60)}
+function vProgEdit(){
+  const opts=id=>S.moves.map(m=>`<option value="${m.id}"${m.id===id?' selected':''}>${esc(m.n)}</option>`).join('');
+  const days=DAYL.map((dn,pi)=>{const p=progDay(pi);const at=`data-pi="${pi}"`;
+    return `<div class="panel"><div class="rw" style="padding:0"><b style="font-size:18px">${dn}</b><label class="tog"><input type="checkbox" class="pg" ${at} data-f="off" ${p.off?'checked':''}> Off</label></div>
+    ${p.off?'':`<input class="pg" ${at} data-f="name" value="${esc(p.name)}" placeholder="Gün adı (örn. Pull günü)" style="width:100%;margin-top:10px">
+    ${p.items.map((it,j)=>{const a=`${at} data-j="${j}"`;return `<div class="pitem"><div class="rw" style="padding:0"><select class="pg" ${a} data-f="mid" style="flex:1">${opts(it.mid)}</select><button class="x" data-act="pgdel" ${a} aria-label="Kaldır">✕</button></div>
+      <div class="pgrid"><label>Set<input type="number" inputmode="numeric" class="pg" ${a} data-f="sets" value="${it.sets}"></label>
+      <label>Tür<select class="pg" ${a} data-f="mode"><option value="reps"${it.mode!=='time'?' selected':''}>Tekrar</option><option value="time"${it.mode==='time'?' selected':''}>Süre</option></select></label>
+      ${it.mode==='time'?`<label>Set süresi (sn)<input type="number" inputmode="numeric" class="pg" ${a} data-f="secs" value="${it.secs}"></label>`:`<label>Tekrar<input type="number" inputmode="numeric" class="pg" ${a} data-f="reps" value="${it.reps}"></label>`}
+      <label>Set arası (dk)<input type="number" inputmode="decimal" step="0.25" class="pg" ${a} data-f="restSet" value="${minVal(it.restSet)}"></label>
+      <label>Sonraki harekete (dk)<input type="number" inputmode="decimal" step="0.25" class="pg" ${a} data-f="restNext" value="${minVal(it.restNext)}"></label></div></div>`}).join('')}
+    ${S.moves.length?`<button class="chip" data-act="pgadd" ${at} style="margin-top:12px">+ Hareket ekle</button>`:'<div class="muted" style="margin-top:8px">Önce Hareketler sekmesinden hareket ekle.</div>'}`}</div>`}).join('');
+  return days+`<div class="panel"><h3>Kayma</h3><div class="muted" style="margin-bottom:10px">Kaçırılan antrenmanlar programı ileri kaydırır. Günleri takvimle yeniden eşitlemek için:</div><button class="chip" data-act="progreset">Kaymayı sıfırla</button></div>
   <div class="panel"><h3>Deload Haftaları</h3>${S.deloads.slice().sort().reverse().map(s=>`<div class="rw" style="border-bottom:1px solid var(--line)"><span>${fmtShort(s)} haftası</span><button class="x" data-act="rmdl" data-d="${s}" aria-label="Sil">✕</button></div>`).join('')||'<span class="muted">-</span>'}</div>`;
 }
-function vAntrenman(){
-  return topMain('Antrenman',calIcon())+`<div class="seg"><button class="${U.aTab==='bugun'?'on':''}" data-act="aseg" data-t="bugun">Bugün</button><button class="${U.aTab==='program'?'on':''}" data-act="aseg" data-t="program">Program</button></div>`+(U.aTab==='bugun'?vBugun():vProgram());
+function vMoves(){
+  return `<div class="panel"><div class="rw" style="padding:0"><input id="newmove" placeholder="Hareket adı (örn. Dips)" style="flex:1"><button class="chip" data-act="mvadd">Ekle</button></div></div>
+  ${S.moves.map(m=>`<div class="panel mvrow">${m.media?mediaEl('move:'+m.id,'thumb'):'<div class="media thumb empty"></div>'}<input class="mvname" data-id="${m.id}" value="${esc(m.n)}" style="flex:1">
+   <label class="chip">${m.media?'Değiştir':'Görsel'}<input type="file" accept="image/*,video/*" class="mvfile" data-id="${m.id}" hidden></label>
+   ${m.media?`<button class="x" data-act="mvmdel" data-id="${m.id}" aria-label="Görseli sil">🗑</button>`:''}<button class="x" data-act="mvdel" data-id="${m.id}" aria-label="Hareketi sil">✕</button></div>`).join('')}`;
+}
+function vCal(){
+  const m=U.calM||today().slice(0,7),[y,mo]=m.split('-').map(Number),first=m+'-01',start=weekStart(first);
+  const last=iso(new Date(y,mo,0));let cells='';
+  for(let d=start;d<=last||dowOf(d)!==0;d=addD(d,1)){const st=dayStatus(d),inM=d.slice(0,7)===m;
+    cells+=`<div class="cd ${st}${inM?'':' dim'}${d===today()?' today':''}" data-act="calday" data-d="${d}">${formDays.has(d)?mediaEl('form:'+d,''):''}<span>${dOf(d).getDate()}</span></div>`}
+  return `<div class="wk"><button data-act="calm" data-d="-1" aria-label="Önceki ay">◀</button><span>${AY[mo-1]} ${y}</span><button data-act="calm" data-d="1" aria-label="Sonraki ay">▶</button></div>
+  <div class="cal">${DAYS.map(x=>`<div class="ch">${x}</div>`).join('')}${cells}</div>
+  <div class="legend"><span><i class="done"></i>Yapıldı</span><span><i class="missed"></i>Kaçırıldı</span><span><i class="plan"></i>Plan</span><span><i class="partial"></i>Yarım</span></div>
+  <div class="panel"><button class="btn2" data-act="scr" data-s="cmp">Form fotoğraflarını karşılaştır</button></div>`;
+}
+function vFday(){
+  const d=U.fd,st=dayStatus(d),w=S.wo[d],L={done:'Antrenman yapıldı ✓',missed:'Antrenman kaçırıldı',plan:'Antrenman planlı',partial:'Antrenman yarım kaldı',off:'Off günü'};
+  return backTop(fmtDate(d))+`<div class="panel"><div class="muted">${L[st]}</div>
+  ${w&&w.items?w.items.map(it=>`<div class="rw" style="border-bottom:1px solid var(--line)"><span>${esc(it.n)}</span><span class="muted">${Math.min(it.doneSets,it.sets)}/${it.sets} set</span></div>`).join(''):''}</div>
+  <div class="panel" style="text-align:center">${formDays.has(d)?mediaEl('form:'+d,'form')+`<div class="rw" style="justify-content:center;gap:12px;margin-top:12px"><label class="chip">Değiştir<input type="file" accept="image/*" class="formIn" data-d="${d}" hidden></label><button class="chip" data-act="fdel" data-d="${d}" style="border-color:var(--red);color:var(--red)">Sil</button></div>`
+    :`<div class="muted" style="margin-bottom:12px">Form fotoğrafı yok</div><label class="chip">📷 Ekle<input type="file" accept="image/*" class="formIn" data-d="${d}" hidden></label>`}</div>`;
+}
+function vCmp(){
+  const ds=[...formDays].sort();
+  if(ds.length<2)return backTop('Karşılaştır')+'<div class="panel muted">Karşılaştırmak için en az iki günün form fotoğrafı olmalı.</div>';
+  const a=ds.includes(U.cmpA)?U.cmpA:ds[0],b=ds.includes(U.cmpB)?U.cmpB:ds[ds.length-1];
+  const sel=(id,v)=>`<select id="${id}" style="width:100%">${ds.map(x=>`<option value="${x}"${x===v?' selected':''}>${fmtShort(x)} ${x.slice(0,4)}</option>`).join('')}</select>`;
+  return backTop('Karşılaştır')+`<div class="cmp"><div>${sel('cmpA',a)}</div><div>${sel('cmpB',b)}</div>${mediaEl('form:'+a,'')}${mediaEl('form:'+b,'')}</div><div class="muted" style="text-align:center">${Math.abs(diffD(a,b))} gün fark</div>`;
+}
+
+/* ---------- Antrenman modu ---------- */
+function wkCur(w){return w.items.findIndex(i=>i.doneSets<i.sets)}
+function wkStart(d){
+  if(!S.wo[d]||!S.wo[d].items){const pf=planFor(d),pd=progDay(pf.pi);
+    if(!pd.items.length)return;
+    S.wo={...S.wo,[d]:{pi:pf.pi,name:pd.name||'',fin:false,items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}))}};saveDay(d)}
+  U.wkDate=d;U.tm=null;U.scr='wk';
+}
+function vWk(){
+  const d=U.wkDate,w=S.wo[d];if(!w)return backTop('Antrenman');
+  const total=w.items.reduce((a,i)=>a+i.sets,0),done=w.items.reduce((a,i)=>a+Math.min(i.doneSets,i.sets),0),ci=wkCur(w);
+  if(ci<0||w.fin)return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1></h1></div>
+    <div class="gatebox" style="min-height:70vh;gap:14px"><div style="font-size:72px">🎉</div><h1>Antrenman bitti!</h1><div class="muted" style="font-size:18px">Tebrikler, dinlenebilirsin.</div>
+    ${formDays.has(d)?mediaEl('form:'+d,'form'):''}
+    <label class="btn2" style="max-width:320px;text-align:center">📷 ${formDays.has(d)?'Form fotoğrafını değiştir':'Form fotoğrafı ekle'}<input type="file" accept="image/*" class="formIn" data-d="${d}" hidden></label>
+    <button class="btn" data-act="wkexit" style="max-width:320px">BİTİR</button>${done?'<button class="muted" data-act="wkundo">↶ Son seti geri al</button>':''}</div>`;
+  const it=w.items[ci],mv=moveBy(it.mid),tm=U.tm,left=it.sets-it.doneSets;
+  const timer=tm?`<div class="timer ${tm.kind==='set'?'set':''}"><div class="muted">${tm.kind==='set'?'Set süresi':tm.kind==='restNext'?'Sonraki harekete dinlenme':'Set arası dinlenme'}</div><div class="tv" id="tv">${fmtSec((tm.end-Date.now())/1000)}</div>${tm.kind==='set'?'':'<button class="chip" data-act="skiprest">Dinlenmeyi atla</button>'}</div>`:'';
+  const btn=tm&&tm.kind==='set'?'':it.mode==='time'?`<button class="btn" data-act="wkgo">▶ SETİ BAŞLAT (${fmtSec(it.secs)})</button>`:`<button class="btn" data-act="wkset">✓ SETİ TAMAMLADIM</button>`;
+  const next=w.items.slice(ci+1);
+  return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${esc(w.name||'Antrenman')}</h1><span class="muted">${done}/${total} set</span></div>
+  <div class="bar" style="margin:0;border-radius:0;height:6px"><div style="width:${total?done/total*100:0}%"></div></div>
+  <div class="panel wkc">${mv&&mv.media?mediaEl('move:'+mv.id,'big'):''}
+   <div class="muted">Hareket ${ci+1}/${w.items.length}</div><h2>${esc(it.n)}</h2>
+   <div class="setline">Set ${it.doneSets+1}/${it.sets} · ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}</div>
+   <div class="dots">${Array.from({length:it.sets},(_,j)=>`<i class="${j<it.doneSets?'on':''}"></i>`).join('')}</div>
+   <div class="bar" style="grid-column:auto"><div style="width:${it.doneSets/it.sets*100}%"></div></div>
+   <div class="muted" style="margin-top:6px">${left} set kaldı</div>
+   ${timer}<div style="margin-top:14px">${btn}</div>
+   <button class="btn2" data-act="wkundo" style="margin-top:10px"${done?'':' disabled'}>↶ Geri al</button></div>
+  ${next.length?`<div class="panel"><h3>Sıradakiler</h3>${next.map(x=>`<div class="rw" style="border-bottom:1px solid var(--line)"><span>${esc(x.n)}</span><span class="muted">${itemTxt(x)}</span></div>`).join('')}</div>`:''}`;
+}
+let tick=null,audioCtx=null,lastBeep=-1,wakeLock=null;
+function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+function beep(f,ms){try{unlockAudio();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+ms/1000);o.start(t);o.stop(t+ms/1000)}catch(e){}}
+function startTimer(kind,secs){U.tm={kind,end:Date.now()+secs*1000};lastBeep=-1;render()}
+function runTick(){
+  if(tick)return;
+  tick=setInterval(()=>{const tm=U.tm;if(!tm||U.scr!=='wk'){clearInterval(tick);tick=null;return}
+    const rem=Math.max(0,Math.ceil((tm.end-Date.now())/1000));const e=$('tv');if(e)e.textContent=fmtSec(rem);
+    if(rem<=3&&rem>0&&lastBeep!==rem){lastBeep=rem;beep(880,160)}
+    if(rem<=0){U.tm=null;clearInterval(tick);tick=null;beep(1320,600);if(navigator.vibrate)navigator.vibrate([300,120,300]);
+      if(tm.kind==='set')wkCompleteSet();else render()}
+  },200);
+}
+function wkCompleteSet(){
+  const d=U.wkDate,w=S.wo[d];if(!w)return;const ci=wkCur(w);if(ci<0)return;const it=w.items[ci];it.doneSets++;
+  const nci=wkCur(w);
+  if(nci<0){w.fin=true;w.finAt=Date.now();U.tm=null;saveDay(d);beep(988,200);setTimeout(()=>beep(1319,400),220);render();return}
+  saveDay(d);
+  const rest=nci===ci?it.restSet:it.restNext;
+  if(rest>0)startTimer(nci===ci?'rest':'restNext',rest);else render();
+}
+function wkUndo(){
+  const d=U.wkDate,w=S.wo[d];if(!w)return;U.tm=null;
+  let k=w.items.length-1;while(k>=0&&!w.items[k].doneSets)k--;if(k<0)return;
+  const ci=wkCur(w);if(ci>=0&&w.items[ci].doneSets>0)k=ci;
+  w.items[k].doneSets--;w.fin=false;delete w.finAt;saveDay(d);render();
+}
+async function keepAwake(on){
+  try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}
+    else if(!on&&wakeLock){await wakeLock.release();wakeLock=null}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&U.scr==='wk')keepAwake(true)});
+function pgChange(t){
+  const pi=t.dataset.pi,j=t.dataset.j,f=t.dataset.f;
+  const prog=JSON.parse(JSON.stringify(S.prog||{}));const p=prog[pi]=prog[pi]||{off:false,name:'',items:[]};p.items=p.items||[];
+  let rr=false;
+  if(j==null){if(f==='off'){p.off=t.checked;rr=true}else p[f]=t.value}
+  else{const it=p.items[+j];if(!it)return;
+    if(f==='mid'||f==='mode'){it[f]=t.value;rr=f==='mode'}
+    else if(f==='restSet'||f==='restNext')it[f]=Math.max(0,Math.round((+t.value||0)*60));
+    else it[f]=Math.max(f==='sets'?1:0,Math.round(+t.value||0))}
+  S.prog=prog;ensureAnchor();saveMain();if(rr)render();
 }
 
 /* ---------- Barkod ---------- */
@@ -570,8 +803,8 @@ function backAction(){
   else U.scr=null;
 }
 let exitArmed=false,guardSet=false,navDepth=0,addBase=0;
-function navState(d){return {mb:1,d,view:U.view,scr:U.scr,fn:U.fn,from:U.from,newName:U.newName,newBc:U.newBc,aTab:U.aTab,meal:U.meal,addTab:U.addTab}}
-function navKey(){return [U.view,U.scr,U.fn,U.aTab].join('|')}
+function navState(d){return {mb:1,d,view:U.view,scr:U.scr,fn:U.fn,from:U.from,newName:U.newName,newBc:U.newBc,aTab:U.aTab,meal:U.meal,addTab:U.addTab,wkDate:U.wkDate,fd:U.fd}}
+function navKey(){return [U.view,U.scr,U.fn,U.aTab,U.fd].join('|')}
 function navPush(){navDepth++;history.pushState(navState(navDepth),'')}
 addEventListener('pointerdown',()=>{if(!guardSet&&me()&&ready){guardSet=true;navDepth=0;history.pushState(navState(0),'')}},true);
 addEventListener('popstate',e=>{
@@ -585,7 +818,7 @@ addEventListener('popstate',e=>{
     return;
   }
   navDepth=st.d||0;
-  ['view','scr','fn','from','newName','newBc','aTab','meal','addTab'].forEach(k=>{if(st[k]!==undefined)U[k]=st[k]});
+  ['view','scr','fn','from','newName','newBc','aTab','meal','addTab','wkDate','fd'].forEach(k=>{if(st[k]!==undefined)U[k]=st[k]});
   if(U.scr!=='scan')stopScan();
   render();window.scrollTo(0,0);
 });
@@ -608,12 +841,12 @@ async function doImport(el){
   const m=defMain();MAIN_KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k];else if(S[k]===undefined)S[k]=m[k]});
   S.settings=Object.assign(m.settings,o.settings||{});
   if(!Array.isArray(S.recent))S.recent=[];
-  const log=o.log||{},wo=o.workouts||{},dates=[...new Set([...Object.keys(log),...Object.keys(wo)])];
-  dates.forEach(d=>{if(log[d])S.log[d]=log[d];if(wo[d])S.workouts[d]=wo[d]});
+  const log=o.log||{},wo=o.workouts||{},wk=o.wo||{},dates=[...new Set([...Object.keys(log),...Object.keys(wo),...Object.keys(wk)])];
+  dates.forEach(d=>{if(log[d])S.log[d]=log[d];if(wo[d])S.workouts[d]=wo[d];if(wk[d])S.wo[d]=wk[d]});migrate();
   saveMain();
   for(let i=0;i<dates.length;i+=400){
     const b=writeBatch(db);
-    dates.slice(i,i+400).forEach(d=>b.set(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs}));
+    dates.slice(i,i+400).forEach(d=>b.set(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null}));
     await b.commit().catch(e=>console.error(e));
   }
   U.scr=null;render();
@@ -668,13 +901,26 @@ function actInner(a,el){
     case 'savename':{const v=$('uname').value.trim();if(v){S.name=v;saveMain()}top=false;break}
     case 'copy':try{navigator.clipboard.writeText(exportJSON()).then(()=>{el.textContent='Kopyalandı ✓'},()=>{})}catch(e){}return;
     case 'import':doImport(el);return;
-    case 'addex':{const v=$('exsel').value;if(!v)return;ensureW().exs.push({n:v,sets:['','','']});saveDay(U.date);top=false;break}
-    case 'addset':ensureW().exs[i].sets.push('');saveDay(U.date);top=false;break;
-    case 'delex':ensureW().exs.splice(i,1);saveDay(U.date);top=false;break;
     case 'markdeload':{const ws=weekStart(U.date);if(!S.deloads.includes(ws))S.deloads.push(ws);saveMain();top=false;break}
+    case 'pgadd':{const pi=d.pi,prog=JSON.parse(JSON.stringify(S.prog||{}));const p=prog[pi]=prog[pi]||{off:false,name:'',items:[]};p.items=p.items||[];
+      p.items.push({mid:S.moves[0].id,sets:3,mode:'reps',reps:8,secs:60,restSet:90,restNext:180});S.prog=prog;ensureAnchor();saveMain();top=false;break}
+    case 'pgdel':{const prog=JSON.parse(JSON.stringify(S.prog||{}));prog[d.pi].items.splice(+d.j,1);S.prog=prog;saveMain();top=false;break}
+    case 'progreset':if(!confirm('Kayma sıfırlansın mı? Günler takvimdeki haftanın günleriyle eşitlenecek.'))return;S.anchor={date:today(),pi:dowOf(today())};saveMain();top=false;break;
+    case 'mvadd':{const v=$('newmove').value.trim();if(!v)return;S.moves=[...S.moves,{id:uid(),n:v}];saveMain();top=false;break}
+    case 'mvdel':{if(!confirm('Hareket silinsin mi? Programdan da kaldırılır.'))return;const id=d.id;S.moves=S.moves.filter(m=>m.id!==id);
+      const prog=JSON.parse(JSON.stringify(S.prog||{}));Object.values(prog).forEach(p=>{p.items=(p.items||[]).filter(it=>it.mid!==id)});S.prog=prog;saveMain();mDel('move:'+id).catch(()=>{});mDrop('move:'+id);top=false;break}
+    case 'mvmdel':{const id=d.id;mDel('move:'+id).catch(()=>{});mDrop('move:'+id);S.moves=S.moves.map(m=>m.id===id?{...m,media:false}:m);saveMain();top=false;break}
+    case 'calm':{const [y,m]=(U.calM||today().slice(0,7)).split('-').map(Number);const dt=new Date(y,m-1+(+d.d),1);U.calM=dt.getFullYear()+'-'+p2(dt.getMonth()+1);top=false;break}
+    case 'calday':U.fd=d.d;U.scr='fday';break;
+    case 'fdel':if(!confirm('Form fotoğrafı silinsin mi?'))return;mDel('form:'+d.d).catch(()=>{});mDrop('form:'+d.d);formDays.delete(d.d);top=false;break;
+    case 'wkstart':unlockAudio();wkStart(d.d);break;
+    case 'wkset':unlockAudio();if(U.tm&&U.tm.kind==='set')return;U.tm=null;wkCompleteSet();return;
+    case 'wkgo':{unlockAudio();const w=S.wo[U.wkDate],it=w&&w.items[wkCur(w)];if(it)startTimer('set',it.secs);return}
+    case 'wkundo':wkUndo();return;
+    case 'skiprest':U.tm=null;render();return;
+    case 'wkexit':goBack();return;
+    case 'mbak':backupMedia(el);return;
     case 'rmdl':S.deloads=S.deloads.filter(s=>s!==d.d);saveMain();top=false;break;
-    case 'addexlist':{const v=$('newex').value.trim();if(v&&!S.exercises.includes(v))S.exercises.push(v);saveMain();top=false;break}
-    case 'rmex':S.exercises.splice(i,1);saveMain();top=false;break;
   }
   render();if(top)window.scrollTo(0,0);
 }
@@ -691,18 +937,25 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='mealSel'){U.meal=t.value;return}
   if(t.id==='funit'){updTiles();return}
   if(t.id==='gal'&&t.files&&t.files[0]){onGallery(t.files[0]);return}
-  if(t.dataset.plan!=null){S.plan={...S.plan,[t.dataset.plan]:t.value};saveMain();return}
-  if(t.classList.contains('set')){const w=ensureW();w.exs[+t.dataset.i].sets[+t.dataset.j]=t.value;saveDay(U.date)}
+  if(t.classList.contains('pg')){pgChange(t);return}
+  if(t.classList.contains('formIn')&&t.files&&t.files[0]){setFormPhoto(t.dataset.d,t.files[0]);return}
+  if(t.classList.contains('mvfile')&&t.files&&t.files[0]){setMoveMedia(t.dataset.id,t.files[0]);return}
+  if(t.classList.contains('zipIn')&&t.files&&t.files[0]){restoreMedia(t.files[0]);return}
+  if(t.classList.contains('mvname')){const v=t.value.trim(),id=t.dataset.id;if(v){S.moves=S.moves.map(m=>m.id===id?{...m,n:v}:m);saveMain()}return}
+  if(t.id==='cmpA'||t.id==='cmpB'){U[t.id]=t.value;render();return}
 });
 
 function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='scan')startScan();
+  keepAwake(U.scr==='wk');
+  if(U.scr==='wk'&&U.tm)runTick();
+  hydrate();
 }
 
 /* ---------- Başlat ---------- */
@@ -719,8 +972,8 @@ async function boot(){
   if(!ok){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`);return}
   getRedirectResult(auth).catch(e=>{loginErr='Giriş yapılamadı: '+e.code});
   onAuthStateChanged(auth,u=>{
-    if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{}});gateLogin();return}
-    if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{}})}
+    if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{},wo:{}});gateLogin();return}
+    if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{},wo:{}})}
     user=u;
     if(pendMain){pendMain=false;saveMain()}
     pendDays.forEach(d=>saveDay(d));pendDays.clear();
