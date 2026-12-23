@@ -1,4 +1,4 @@
-const CACHE = 'macrobee-v25';
+const CACHE = 'macrobee-v26';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './firebase-config.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/icon-32.png'];
 

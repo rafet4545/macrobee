@@ -62,10 +62,10 @@ Actions, `FIREBASE_SERVICE_ACCOUNT` secret'ı ile sadece **hosting** yükler. Bu
 
 `users/{uid}/days/{YYYY-MM-DD}`:
 - `log` yenenler `[{n, g, m:'kahvalti'|'ogle'|'aksam'|'ara', ql?, kcal, p, c, f, ...}]` (`ql` adet etiketi, örn. "4 adet (L boy)")
-- `wo` o günün antrenmanı `{pi, name, fin, startAt, finAt, items:[{...programItem, n, doneSets, log:[{kg, reps}]}]}`
+- `wo` o günün antrenmanı `{pi, name, fin, startAt, finAt, items:[{...programItem, n, doneSets, log:[{kg, reps, skip?:'set'|'move'}]}]}` (atlanan setler de `doneSets`'i artırır; gerçekten yapılan için `doneReal(it)`)
 - `steps`, `act` (ekstra aktiviteler `[{t, min, kcal?}]`), `exs` (eski)
 
-Fotoğraflar (form fotoğrafları ve hareket görselleri) **sadece telefonda**, IndexedDB `macrobee-media`, store `m`. Anahtarlar `form:YYYY-MM-DD`, `form:YYYY-MM-DD#2`..., `move:{id}`. Firebase Storage kullanılmıyor (Blaze plan gerektiriyor). Ayarlar → Yedek'te zip yedekleme var (JSZip, cdnjs).
+Fotoğraflar (form fotoğrafları ve hareket görselleri) **sadece telefonda**, IndexedDB `macrobee-media`, store `m`. Anahtarlar `form:YYYY-MM-DD`, `form:YYYY-MM-DD#2`..., `move:{id}`. Firebase Storage kullanılmıyor (Blaze plan gerektiriyor). Zip yedekleme `vYedek` ekranında (JSZip, cdnjs), ama Ayarlar menüsü Rafet'in isteğiyle v26'dan beri gizli. Çıkış yapmak fotoğrafları silmez.
 
 ## Önemli davranışlar
 
