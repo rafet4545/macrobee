@@ -170,7 +170,12 @@ const DEF_FOODS=[
 {n:'Süt (yarım yağlı)',kcal:47,p:3.4,c:4.8,f:1.5},
 {n:'Yağsız yoğurt',kcal:59,p:10,c:3.6,f:0.4},
 {n:'Mercimek (pişmiş)',kcal:116,p:9,c:20,f:0.4},
-{n:'Badem',kcal:579,p:21.2,c:21.6,f:49.9}
+{n:'Badem',kcal:579,p:21.2,c:21.6,f:49.9},
+{n:'Zeytinyağı',kcal:884,p:0,c:0,f:100,sf:13.8,mf:73,pf:10.5,ch:0,na:0,piece:14},
+{n:'Ayçiçek yağı',kcal:884,p:0,c:0,f:100,sf:10.3,mf:19.5,pf:65.7,ch:0,na:0,piece:14},
+{n:'Mısırözü yağı',kcal:900,p:0,c:0,f:100,sf:13,mf:28,pf:55,ch:0,na:0,piece:14},
+{n:'Fındık yağı',kcal:884,p:0,c:0,f:100,sf:7.4,mf:78,pf:10.2,ch:0,na:0,piece:14},
+{n:'Tereyağı',kcal:717,p:0.9,c:0.1,f:81,sf:51,mf:21,pf:3,ch:215,na:11,piece:14}
 ];
 const NK=['kcal','p','c','f','sf','tf','mf','pf','s','fi','na','ch','k'];
 const NUT=[['f','Yağ','g',0],['sf','Doymuş Yağ','g',1],['tf','Trans Yağ','g',1],['mf','Tekli Doymamış Yağ','g',1],['pf','Çoklu Doymamış Yağ','g',1],['c','Karbonhidrat','g',0],['s','Şeker','g',1],['fi','Lif','g',2],['p','Protein','g',0],['na','Sodyum','mg',2],['ch','Kolesterol','mg',2],['k','Potasyum','mg',2]];
@@ -331,7 +336,14 @@ function resultsHTML(){
   const q=U.fq.trim().toLocaleLowerCase('tr');
   if(!q){return S.recent.length?S.recent.map(s=>`<div class="li" data-act="setq" data-q="${esc(s)}"><span class="muted" style="font-size:22px">🕘</span><span class="nm">${esc(s)}</span><span class="muted" style="font-size:22px">↖</span></div>`).join(''):allFoods().map(foodRow).join('')}
   const m=allFoods().filter(f=>f.n.toLocaleLowerCase('tr').includes(q)||(f.bc&&f.bc.includes(q)));
-  return m.map(foodRow).join('')+`<div class="li" data-act="newfood"><span class="g" style="font-size:26px">+</span><span class="nm">“${esc(U.fq.trim())}” ekle</span></div>`;
+  const o=U.off&&U.off.q===U.fq.trim()?U.off:null;
+  let net='';
+  if(!o)net=`<div class="li" data-act="offsearch"><span style="font-size:22px">🔍</span><span class="nm">“${esc(U.fq.trim())}” internette ara</span></div>`;
+  else if(o.status==='loading')net='<div class="li muted">İnternette aranıyor…</div>';
+  else if(o.status==='err')net=`<div class="li" data-act="offsearch"><span class="nm muted">Arama yapılamadı. Tekrar dene</span></div>`;
+  else if(!o.items.length)net='<div class="li muted">İnternette sonuç bulunamadı</div>';
+  else net=`<div class="li muted" style="font-size:14px;padding:10px 16px">İnternetten sonuçlar</div>`+o.items.map((x,i)=>`<div class="li" data-act="offpick" data-i="${i}"><div class="nm">${esc(offName(x.p).full)}<div class="sb">${x.o?`<span class="g">100 g</span>&nbsp; <span class="muted">${n0(x.o.kcal)} kcal</span>`:'<span class="muted">besin değeri yok</span>'}</div></div><span class="muted">🌐</span></div>`).join('');
+  return m.map(foodRow).join('')+net+`<div class="li" data-act="newfood"><span class="g" style="font-size:26px">+</span><span class="nm">“${esc(U.fq.trim())}” ekle</span></div>`;
 }
 function vAdd(){
   const mo=MEALS.map(([k,nm])=>`<option value="${k}"${k===U.meal?' selected':''}>${nm}</option>`).join('');
@@ -779,16 +791,39 @@ async function lookupBarcode(code){
     U.fn=null;U.newName=nm||'';U.newBc=code;U.scr='edit';if(guardSet)navPush();render();window.scrollTo(0,0);
     toast(p?'Ürün bulundu ama besin değeri eksik, paketten gir':'Ürün bulunamadı, paketten ekle');return;
   }
-  const brand=(p.brands||'').split(',')[0].trim();
-  let n=brand&&!nm.toLocaleLowerCase('tr').includes(brand.toLocaleLowerCase('tr'))?nm+' ('+brand+')':nm;
-  if(foodBy(n))n+=' · '+code.slice(-4);
+  saveOffFood(offToFood(p,code));
+}
+function offName(p){const nm=(p.product_name_tr||p.product_name||'').trim(),brand=(p.brands||'').split(',')[0].trim();
+  return {nm,brand,full:brand&&nm&&!nm.toLocaleLowerCase('tr').includes(brand.toLocaleLowerCase('tr'))?nm+' ('+brand+')':nm}}
+function offToFood(p,code){
+  const nu=p.nutriments||{};let kcal=num(nu['energy-kcal_100g']);if(kcal==null&&num(nu.energy_100g)!=null)kcal=num(nu.energy_100g)/4.184;
+  const {full}=offName(p);if(!full||kcal==null)return null;
   const mg=v=>v==null?undefined:v*1000;
-  const o={n,bc:code,src:'off',kcal:Math.round(kcal*10)/10,p:num(nu.proteins_100g),c:num(nu.carbohydrates_100g),f:num(nu.fat_100g),
+  const o={n:full,bc:code||undefined,src:'off',kcal:Math.round(kcal*10)/10,p:num(nu.proteins_100g),c:num(nu.carbohydrates_100g),f:num(nu.fat_100g),
     sf:num(nu['saturated-fat_100g']),tf:num(nu['trans-fat_100g']),mf:num(nu['monounsaturated-fat_100g']),pf:num(nu['polyunsaturated-fat_100g']),
     s:num(nu.sugars_100g),fi:num(nu.fiber_100g),na:mg(num(nu.sodium_100g)),ch:mg(num(nu.cholesterol_100g)),k:mg(num(nu.potassium_100g))};
-  Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});
-  S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();
-  U.fn=n;U.from='add';U.scr='food';if(guardSet)navPush();render();window.scrollTo(0,0);
+  Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});return o;
+}
+function saveOffFood(o,push=true){
+  const same=o.bc&&allFoods().find(f=>f.bc===o.bc);
+  if(same)o=same;else{if(foodBy(o.n))o.n+=' · '+(o.bc?o.bc.slice(-4):uid().slice(0,3));S.foods=[...S.foods,o];saveMain()}
+  U.fn=o.n;U.from='add';U.scr='food';if(push&&guardSet)navPush();render();window.scrollTo(0,0);
+}
+async function offSearch(q){
+  q=q.trim();if(q.length<2)return;
+  U.off={q,status:'loading',items:[]};const fr=$('fres');if(fr)fr.innerHTML=resultsHTML();
+  const F='&search_simple=1&action=process&json=1&page_size=25&fields=code,product_name,product_name_tr,brands,nutriments';
+  const base='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+F;
+  let items=[],err=false;
+  const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const j=await r.json();return j.products||[]};
+  try{
+    items=await get(base+'&tagtype_0=countries&tag_contains_0=contains&tag_0=turkey');
+    if(items.length<8){const more=await get(base);const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))}
+  }catch(e){err=!items.length}
+  const list=items.filter(p=>offName(p).nm).map(p=>({p,o:offToFood(p,p.code)}));
+  if(!U.off||U.off.q!==q)return;
+  U.off={q,status:err?'err':'done',items:list};
+  const f2=$('fres');if(f2&&U.scr==='add')f2.innerHTML=resultsHTML();
 }
 
 /* ---------- Geri tuşu ---------- */
@@ -877,6 +912,10 @@ function actInner(a,el){
     case 'setq':U.fq=d.q;top=false;break;
     case 'clearq':U.fq='';top=false;break;
     case 'pick':{const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
+    case 'offsearch':offSearch(U.fq);return;
+    case 'offpick':{const x=U.off&&U.off.items[i];if(!x)return;const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(v=>v!==q)].slice(0,10)}
+      if(x.o){saveOffFood({...x.o},false);return}
+      U.fn=null;U.newName=offName(x.p).full;U.newBc=x.p.code||'';U.scr='edit';break}
     case 'newfood':U.fn=null;U.newName=U.fq.trim();U.newBc='';U.scr='edit';break;
     case 'scan':U.scr='scan';U.scanMsg='';break;
     case 'torch':torchOn=!torchOn;if(camTrack)camTrack.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{});return;
@@ -926,6 +965,7 @@ function actInner(a,el){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)act(el.dataset.act,el)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fsearch'){e.preventDefault();e.target.blur();offSearch(U.fq)}});
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='fsearch'){U.fq=t.value;$('fres').innerHTML=resultsHTML()}
