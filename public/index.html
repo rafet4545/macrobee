@@ -130,6 +130,7 @@ body.full nav,body.gate nav{display:none}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px}.cmp .media{aspect-ratio:3/4;width:100%}
 label.chip{cursor:pointer;display:inline-block}
 .btn2:disabled{opacity:.4}
+.bal{margin-top:12px;text-align:center;font-size:24px;font-weight:700;padding:12px;border-radius:12px}.bal.neg{background:#123222;color:var(--acc)}.bal.pos{background:#3a1c1c;color:var(--red)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a4256;color:var(--text);padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;pointer-events:none}
 .scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
@@ -175,7 +176,127 @@ const DEF_FOODS=[
 {n:'Ayçiçek yağı',kcal:884,p:0,c:0,f:100,sf:10.3,mf:19.5,pf:65.7,ch:0,na:0,piece:14},
 {n:'Mısırözü yağı',kcal:900,p:0,c:0,f:100,sf:13,mf:28,pf:55,ch:0,na:0,piece:14},
 {n:'Fındık yağı',kcal:884,p:0,c:0,f:100,sf:7.4,mf:78,pf:10.2,ch:0,na:0,piece:14},
-{n:'Tereyağı',kcal:717,p:0.9,c:0.1,f:81,sf:51,mf:21,pf:3,ch:215,na:11,piece:14}
+{n:'Tereyağı',kcal:717,p:0.9,c:0.1,f:81,sf:51,mf:21,pf:3,ch:215,na:11,piece:14},
+{n:'Kapya biber (kırmızı)',kcal:31,p:1,c:6,f:0.3,fi:2.1,s:4.2,piece:150},
+{n:'Sivri biber',kcal:20,p:0.9,c:4.6,f:0.2,fi:1.7,piece:20},
+{n:'Dolmalık biber',kcal:20,p:0.9,c:4.6,f:0.2,fi:1.7,piece:120},
+{n:'Domates',kcal:18,p:0.9,c:3.9,f:0.2,fi:1.2,s:2.6,piece:120},
+{n:'Salatalık',kcal:15,p:0.7,c:3.6,f:0.1,fi:0.5,piece:150},
+{n:'Havuç',kcal:41,p:0.9,c:9.6,f:0.2,fi:2.8,s:4.7,piece:70},
+{n:'Brokoli',kcal:34,p:2.8,c:6.6,f:0.4,fi:2.6},
+{n:'Karnabahar',kcal:25,p:1.9,c:5,f:0.3,fi:2},
+{n:'Ispanak',kcal:23,p:2.9,c:3.6,f:0.4,fi:2.2},
+{n:'Kabak',kcal:17,p:1.2,c:3.1,f:0.3,fi:1},
+{n:'Patlıcan',kcal:25,p:1,c:5.9,f:0.2,fi:3},
+{n:'Kuru soğan',kcal:40,p:1.1,c:9.3,f:0.1,fi:1.7,piece:110},
+{n:'Yeşil soğan',kcal:32,p:1.8,c:7.3,f:0.2,fi:2.6},
+{n:'Sarımsak',kcal:149,p:6.4,c:33,f:0.5,fi:2.1,piece:4},
+{n:'Marul',kcal:15,p:1.4,c:2.9,f:0.2,fi:1.3},
+{n:'Göbek marul',kcal:14,p:0.9,c:3,f:0.1,fi:1.2},
+{n:'Roka',kcal:25,p:2.6,c:3.7,f:0.7,fi:1.6},
+{n:'Maydanoz',kcal:36,p:3,c:6.3,f:0.8,fi:3.3},
+{n:'Dereotu',kcal:43,p:3.5,c:7,f:1.1,fi:2.1},
+{n:'Mantar',kcal:22,p:3.1,c:3.3,f:0.3,fi:1},
+{n:'Beyaz lahana',kcal:25,p:1.3,c:5.8,f:0.1,fi:2.5},
+{n:'Kırmızı lahana',kcal:31,p:1.4,c:7.4,f:0.2,fi:2.1},
+{n:'Bezelye',kcal:81,p:5.4,c:14.5,f:0.4,fi:5.1},
+{n:'Mısır (haşlanmış)',kcal:96,p:3.4,c:21,f:1.5,fi:2.4},
+{n:'Taze fasulye',kcal:31,p:1.8,c:7,f:0.2,fi:2.7},
+{n:'Pırasa',kcal:61,p:1.5,c:14,f:0.3,fi:1.8},
+{n:'Kereviz kökü',kcal:42,p:1.5,c:9.2,f:0.3,fi:1.8},
+{n:'Pancar',kcal:43,p:1.6,c:9.6,f:0.2,fi:2.8},
+{n:'Turp',kcal:16,p:0.7,c:3.4,f:0.1,fi:1.6},
+{n:'Bamya',kcal:33,p:1.9,c:7.5,f:0.2,fi:3.2},
+{n:'Enginar',kcal:47,p:3.3,c:10.5,f:0.2,fi:5.4},
+{n:'Tatlı patates',kcal:86,p:1.6,c:20,f:0.1,fi:3},
+{n:'Patates (fırın)',kcal:93,p:2.5,c:21,f:0.1,fi:2.2},
+{n:'Patates kızartması',kcal:312,p:3.4,c:41,f:15,fi:3.8},
+{n:'Yeşil zeytin',kcal:145,p:1,c:3.8,f:15,fi:3.3,piece:4},
+{n:'Siyah zeytin',kcal:115,p:0.8,c:6,f:10.7,fi:3.2,piece:4},
+{n:'Elma',kcal:52,p:0.3,c:13.8,f:0.2,fi:2.4,s:10.4,piece:180},
+{n:'Armut',kcal:57,p:0.4,c:15.2,f:0.1,fi:3.1,piece:180},
+{n:'Portakal',kcal:47,p:0.9,c:11.8,f:0.1,fi:2.4,piece:150},
+{n:'Mandalina',kcal:53,p:0.8,c:13.3,f:0.3,fi:1.8,piece:90},
+{n:'Çilek',kcal:32,p:0.7,c:7.7,f:0.3,fi:2,piece:12},
+{n:'Üzüm',kcal:69,p:0.7,c:18.1,f:0.2,fi:0.9},
+{n:'Karpuz',kcal:30,p:0.6,c:7.6,f:0.2,fi:0.4},
+{n:'Kavun',kcal:34,p:0.8,c:8.2,f:0.2,fi:0.9},
+{n:'Kivi',kcal:61,p:1.1,c:14.7,f:0.5,fi:3,piece:75},
+{n:'Şeftali',kcal:39,p:0.9,c:9.5,f:0.3,fi:1.5,piece:150},
+{n:'Kayısı',kcal:48,p:1.4,c:11,f:0.4,fi:2,piece:35},
+{n:'Kiraz',kcal:63,p:1.1,c:16,f:0.2,fi:2.1},
+{n:'Nar',kcal:83,p:1.7,c:18.7,f:1.2,fi:4},
+{n:'Ananas',kcal:50,p:0.5,c:13.1,f:0.1,fi:1.4},
+{n:'Avokado',kcal:160,p:2,c:8.5,f:14.7,fi:6.7,piece:150},
+{n:'Limon',kcal:29,p:1.1,c:9.3,f:0.3,fi:2.8,piece:100},
+{n:'İncir (taze)',kcal:74,p:0.8,c:19,f:0.3,fi:2.9,piece:50},
+{n:'Erik',kcal:46,p:0.7,c:11.4,f:0.3,fi:1.4,piece:65},
+{n:'Yaban mersini',kcal:57,p:0.7,c:14.5,f:0.3,fi:2.4},
+{n:'Hurma',kcal:277,p:1.8,c:75,f:0.2,fi:6.7,piece:24},
+{n:'Kuru kayısı',kcal:241,p:3.4,c:62.6,f:0.5,fi:7.3,piece:8},
+{n:'Kuru üzüm',kcal:299,p:3.1,c:79,f:0.5,fi:3.7},
+{n:'Tavuk göğsü (çiğ)',kcal:120,p:22.5,c:0,f:2.6},
+{n:'Tavuk but derisiz (çiğ)',kcal:121,p:19.7,c:0,f:4.1},
+{n:'Tavuk but derisiz (pişmiş)',kcal:209,p:26,c:0,f:10.9},
+{n:'Hindi göğsü (çiğ)',kcal:114,p:23.7,c:0.1,f:1.5},
+{n:'Dana kıyma %20 yağlı (çiğ)',kcal:254,p:17.2,c:0,f:20},
+{n:'Dana kıyma %10 yağlı (çiğ)',kcal:176,p:20,c:0,f:10},
+{n:'Dana kıyma %10 yağlı (pişmiş)',kcal:217,p:26.1,c:0,f:11.8},
+{n:'Dana biftek (çiğ)',kcal:158,p:21,c:0,f:8},
+{n:'Kuzu eti (çiğ)',kcal:282,p:16.6,c:0,f:23.4},
+{n:'Somon (çiğ)',kcal:208,p:20,c:0,f:13.4},
+{n:'Ton balığı (konserve, suyunda)',kcal:116,p:25.5,c:0,f:0.8},
+{n:'Ton balığı (konserve, yağlı, süzülmüş)',kcal:198,p:29.1,c:0,f:8.2},
+{n:'Levrek (çiğ)',kcal:97,p:18.4,c:0,f:2},
+{n:'Hamsi (çiğ)',kcal:131,p:20.4,c:0,f:4.8},
+{n:'Karides (çiğ)',kcal:85,p:20.1,c:0,f:0.5},
+{n:'Yumurta beyazı',kcal:52,p:10.9,c:0.7,f:0.2,piece:33},
+{n:'Beyaz peynir (tam yağlı)',kcal:264,p:14.2,c:4.1,f:21.3},
+{n:'Kaşar peyniri',kcal:356,p:26,c:2,f:27},
+{n:'Lor peyniri',kcal:98,p:11.1,c:3.4,f:4.3},
+{n:'Mozzarella',kcal:280,p:27.5,c:3.1,f:17.1},
+{n:'Yoğurt (tam yağlı)',kcal:61,p:3.5,c:4.7,f:3.3},
+{n:'Süzme yoğurt (tam yağlı)',kcal:97,p:9,c:4,f:5},
+{n:'Ayran',kcal:36,p:1.7,c:2.4,f:2,piece:200},
+{n:'Kefir',kcal:41,p:3.8,c:4.5,f:1},
+{n:'Süt (tam yağlı)',kcal:61,p:3.2,c:4.8,f:3.3},
+{n:'Süt (yağsız)',kcal:34,p:3.4,c:5,f:0.1},
+{n:'Bulgur (kuru)',kcal:342,p:12.3,c:75.9,f:1.3,fi:12.5},
+{n:'Bulgur (pişmiş)',kcal:83,p:3.1,c:18.6,f:0.2,fi:4.5},
+{n:'Makarna (kuru)',kcal:371,p:13,c:74.7,f:1.5,fi:3.2},
+{n:'Makarna (haşlanmış)',kcal:158,p:5.8,c:30.9,f:0.9,fi:1.8},
+{n:'Pirinç (çiğ)',kcal:365,p:7.1,c:80,f:0.7,fi:1.3},
+{n:'Pirinç (pişmiş)',kcal:130,p:2.7,c:28.2,f:0.3,fi:0.4},
+{n:'Beyaz ekmek',kcal:265,p:9,c:49,f:3.2,fi:2.7,piece:25},
+{n:'Tam buğday ekmeği',kcal:247,p:13,c:41,f:3.4,fi:7,piece:30},
+{n:'Un (beyaz)',kcal:364,p:10.3,c:76.3,f:1,fi:2.7},
+{n:'Mısır gevreği',kcal:357,p:7.5,c:84,f:0.4,fi:3.3},
+{n:'Nohut (kuru)',kcal:364,p:19.3,c:60.7,f:6,fi:17.4},
+{n:'Nohut (haşlanmış)',kcal:164,p:8.9,c:27.4,f:2.6,fi:7.6},
+{n:'Kuru fasulye (kuru)',kcal:333,p:23.6,c:60,f:0.8,fi:15.2},
+{n:'Kuru fasulye (haşlanmış)',kcal:127,p:8.7,c:22.8,f:0.5,fi:6.4},
+{n:'Mercimek (kuru)',kcal:352,p:24.6,c:63.4,f:1.1,fi:10.7},
+{n:'Kinoa (kuru)',kcal:368,p:14.1,c:64.2,f:6.1,fi:7},
+{n:'Kinoa (pişmiş)',kcal:120,p:4.4,c:21.3,f:1.9,fi:2.8},
+{n:'Ceviz',kcal:654,p:15.2,c:13.7,f:65.2,fi:6.7},
+{n:'Fındık',kcal:628,p:15,c:16.7,f:60.8,fi:9.7},
+{n:'Yer fıstığı',kcal:567,p:25.8,c:16.1,f:49.2,fi:8.5},
+{n:'Antep fıstığı',kcal:560,p:20.2,c:27.2,f:45.3,fi:10.6},
+{n:'Kaju',kcal:553,p:18.2,c:30.2,f:43.9,fi:3.3},
+{n:'Kabak çekirdeği',kcal:559,p:30,c:10.7,f:49,fi:6},
+{n:'Ay çekirdeği (iç)',kcal:584,p:20.8,c:20,f:51.5,fi:8.6},
+{n:'Keten tohumu',kcal:534,p:18.3,c:28.9,f:42.2,fi:27.3},
+{n:'Fıstık ezmesi',kcal:588,p:25,c:20,f:50,fi:6,piece:16},
+{n:'Tahin',kcal:595,p:17,c:21.2,f:53.8,fi:9.3,piece:15},
+{n:'Bal',kcal:304,p:0.3,c:82.4,f:0,piece:21},
+{n:'Şeker',kcal:387,p:0,c:100,f:0,piece:4},
+{n:'Bitter çikolata (%70)',kcal:598,p:7.8,c:45.9,f:42.6,fi:10.9},
+{n:'Sütlü çikolata',kcal:535,p:7.7,c:59.4,f:29.7,fi:3.4},
+{n:'Humus',kcal:166,p:7.9,c:14.3,f:9.6,fi:6},
+{n:'Domates salçası',kcal:82,p:4.3,c:18.9,f:0.5,fi:4.1,piece:15},
+{n:'Ketçap',kcal:101,p:1,c:27.4,f:0.1,piece:15},
+{n:'Mayonez',kcal:680,p:1,c:0.6,f:75,piece:14},
+{n:'Whey protein (ortalama)',kcal:390,p:78,c:8,f:6,piece:30}
 ];
 const NK=['kcal','p','c','f','sf','tf','mf','pf','s','fi','na','ch','k'];
 const NUT=[['f','Yağ','g',0],['sf','Doymuş Yağ','g',1],['tf','Trans Yağ','g',1],['mf','Tekli Doymamış Yağ','g',1],['pf','Çoklu Doymamış Yağ','g',1],['c','Karbonhidrat','g',0],['s','Şeker','g',1],['fi','Lif','g',2],['p','Protein','g',0],['na','Sodyum','mg',2],['ch','Kolesterol','mg',2],['k','Potasyum','mg',2]];
@@ -209,7 +330,7 @@ function defMain(){return{foods:[],weights:{},recent:[],name:'',
   exercises:['Frog Calls','Pull Up','Chin Up','Geniş Sınav','5-5-5 Iso Hold','Monkey Walk on Bar'],
   plan:{0:'antrenman',1:'off',2:'antrenman',3:'off',4:'antrenman',5:'antrenman',6:'off'},
   deloads:[]}}
-let S=Object.assign(defMain(),{log:{},workouts:{},wo:{}});
+let S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}});
 let U={view:'gunluk',date:today(),scr:null,meal:'kahvalti',addTab:'ara',fq:'',fn:null,from:null,newName:'',rTab:'kal',rOff:0,aTab:'bugun'};
 let user=null, db=null, auth=null, ready=false, unsub=[];
 const CKEY='macrobee.cache';
@@ -218,7 +339,7 @@ function me(){return user||cachedUser}
 let cacheTimer=null;
 function persistCache(){const u=me();if(!u)return;clearTimeout(cacheTimer);cacheTimer=setTimeout(()=>{try{localStorage.setItem(CKEY,JSON.stringify({u:{uid:u.uid,photoURL:u.photoURL||'',email:u.email||''},S}))}catch(e){}},500)}
 function clearCache(){try{localStorage.removeItem(CKEY)}catch(e){}}
-function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{},wo:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});if(!S.wo)S.wo={};migrate();return true}}catch(e){}return false}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&c.u&&c.u.uid&&c.S){cachedUser=c.u;S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}},c.S);S.settings=Object.assign(defMain().settings,c.S.settings||{});if(!S.wo)S.wo={};if(!S.steps)S.steps={};if(!S.act)S.act={};migrate();return true}}catch(e){}return false}
 
 /* ---------- Firebase ---------- */
 async function loadFirebase(){
@@ -245,7 +366,7 @@ function saveMain(){
 function saveDay(d){
   persistCache();
   if(!user){pendDays.add(d);return}
-  setDoc(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null}).catch(e=>console.error(e));
+  setDoc(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null,steps:S.steps[d]||null,act:S.act[d]||null}).catch(e=>console.error(e));
 }
 let pendingRender=false;
 function softRender(){
@@ -267,9 +388,9 @@ function startData(){
     gotMain=true;if(gotDays)onReady(snap.metadata)
   },dbErr));
   unsub.push(onSnapshot(collection(db,'users',user.uid,'days'),snap=>{
-    const log={},wo={},wk={};
-    snap.forEach(d=>{const o=d.data();if(o.log&&o.log.length)log[d.id]=o.log;if(o.exs&&o.exs.length)wo[d.id]={exs:o.exs};if(o.wo)wk[d.id]=o.wo});
-    S.log=log;S.workouts=wo;S.wo=wk;
+    const log={},wo={},wk={},st={},ac={};
+    snap.forEach(d=>{const o=d.data();if(o.log&&o.log.length)log[d.id]=o.log;if(o.exs&&o.exs.length)wo[d.id]={exs:o.exs};if(o.wo)wk[d.id]=o.wo;if(o.steps)st[d.id]=o.steps;if(o.act&&o.act.length)ac[d.id]=o.act});
+    S.log=log;S.workouts=wo;S.wo=wk;S.steps=st;S.act=ac;
     gotDays=true;if(gotMain)onReady(snap.metadata)
   },dbErr));
 }
@@ -324,23 +445,28 @@ function vGunluk(){
   <div class="sum"><div>Yağ<b>${r1(t.f)}</b></div><div>Karb<b>${r1(t.c)}</b></div><div>Prot<b>${r1(t.p)}</b></div><div>Hedef<b>${g.kcal}</b></div><div class="k">Kalori<b>${n0(t.kcal)}</b></div></div>
   ${meals}
   <div class="meal" data-act="go" data-v="antrenman" style="cursor:pointer"><div class="mh"><span class="e">🏃</span><h3 style="font-weight:400;color:${wst==='done'?'var(--acc)':wst==='missed'?'var(--red)':'var(--muted)'}">${esc(WL[wst])}${dl?' · Deload':''}</h3><span class="muted">›</span></div></div>
+  <div class="meal"><div class="mh"><span class="e">👟</span><h3 style="font-weight:400;color:var(--muted)">Adım</h3><input id="stepsIn" type="number" inputmode="numeric" placeholder="0" value="${S.steps[U.date]||''}" style="width:110px;text-align:right"></div></div>
+  <div class="meal"><div class="mh"><span class="e">🔥</span><h3 style="font-weight:400;color:var(--muted)">Aktivite${(S.act[U.date]||[]).length?' · '+(S.act[U.date]||[]).map(x=>esc(actBy(x.t)[1].split(' (')[0])).join(', '):''}</h3><button class="plus" data-act="scr" data-s="act" aria-label="Aktivite ekle">+</button></div></div>
   <div class="meal"><div class="mh"><span class="e">📷</span><h3 style="font-weight:400;color:var(--muted)">Form fotoğrafı ${formDays.has(U.date)?'<span class="g">✓</span>':''}</h3><label class="plus" aria-label="Form fotoğrafı ekle">+<input type="file" accept="image/*" class="formIn" data-d="${U.date}" hidden></label></div></div>
-  <div class="summary"><span>Kalan Kalori</span><b>${n0(g.kcal-t.kcal)}</b><span>Alınan Kalori</span><b>${n0(t.kcal)}</b><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div><span class="muted"><i>Hedefin %${pct}</i></span><b><i>${g.kcal}</i></b><span>Protein</span><b>${n0(t.p)} / ${g.protein} g</b></div>`;
+  <div class="summary"><span>Kalan Kalori</span><b>${n0(g.kcal-t.kcal)}</b><span>Alınan Kalori</span><b>${n0(t.kcal)}</b><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div><span class="muted"><i>Hedefin %${pct}</i></span><b><i>${g.kcal}</i></b><span>Protein</span><b>${n0(t.p)} / ${g.protein} g</b></div>
+  ${balanceHTML(U.date,t.kcal)}`;
 }
 
 /* ---------- Yemek ekle ---------- */
+function fold(x){return String(x).toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ü/g,'u').replace(/[()%,.]/g,' ')}
 function foodRow(f){return `<div class="li" data-act="pick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb"><span class="g">100 g</span>&nbsp; <span class="muted">${n0(f.kcal)} kcal (%${n0(f.kcal/S.settings.kcal*100)})</span></div></div></div>`}
 function resultsHTML(){
   if(U.addTab==='son'){const seen=[];Object.keys(S.log).sort().reverse().forEach(d=>S.log[d].slice().reverse().forEach(e=>{if(!seen.includes(e.n))seen.push(e.n)}));
     const fs=seen.map(foodBy).filter(Boolean);return fs.length?fs.map(foodRow).join(''):'<div class="li muted">Henüz yok</div>'}
   const q=U.fq.trim().toLocaleLowerCase('tr');
   if(!q){return S.recent.length?S.recent.map(s=>`<div class="li" data-act="setq" data-q="${esc(s)}"><span class="muted" style="font-size:22px">🕘</span><span class="nm">${esc(s)}</span><span class="muted" style="font-size:22px">↖</span></div>`).join(''):allFoods().map(foodRow).join('')}
-  const m=allFoods().filter(f=>f.n.toLocaleLowerCase('tr').includes(q)||(f.bc&&f.bc.includes(q)));
+  const ws=fold(q).split(/\s+/).filter(Boolean);
+  const m=allFoods().filter(f=>{const n=fold(f.n);return ws.every(w=>n.includes(w))||(f.bc&&f.bc.includes(q))});
   const o=U.off&&U.off.q===U.fq.trim()?U.off:null;
   let net='';
   if(!o)net=`<div class="li" data-act="offsearch"><span style="font-size:22px">🔍</span><span class="nm">“${esc(U.fq.trim())}” internette ara</span></div>`;
   else if(o.status==='loading')net='<div class="li muted">İnternette aranıyor…</div>';
-  else if(o.status==='err')net=`<div class="li" data-act="offsearch"><span class="nm muted">Arama yapılamadı. Tekrar dene</span></div>`;
+  else if(o.status==='err')net=`<div class="li" data-act="offsearch"><span class="nm muted">İnternette arama yapılamadı ${esc(o.err||'')}. Dokun, tekrar dene</span></div>`;
   else if(!o.items.length)net='<div class="li muted">İnternette sonuç bulunamadı</div>';
   else net=`<div class="li muted" style="font-size:14px;padding:10px 16px">İnternetten sonuçlar</div>`+o.items.map((x,i)=>`<div class="li" data-act="offpick" data-i="${i}"><div class="nm">${esc(offName(x.p).full)}<div class="sb">${x.o?`<span class="g">100 g</span>&nbsp; <span class="muted">${n0(x.o.kcal)} kcal</span>`:'<span class="muted">besin değeri yok</span>'}</div></div><span class="muted">🌐</span></div>`).join('');
   return m.map(foodRow).join('')+net+`<div class="li" data-act="newfood"><span class="g" style="font-size:26px">+</span><span class="nm">“${esc(U.fq.trim())}” ekle</span></div>`;
@@ -364,10 +490,10 @@ function vFood(){
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button></div>
   <div style="background:var(--top);padding:0 16px 18px;border-bottom:1px solid var(--line)"><div style="font-size:34px;font-weight:700">${esc(f.n)}</div></div>
   <div style="padding:18px 16px;background:#030711"><div style="font-size:18px;margin-bottom:14px">Günlüğe Ekle</div>
-   <div class="frow"><span class="muted">±</span><input id="fqty" type="number" inputmode="decimal" value="100" min="0"></div>
-   <div class="frow"><span class="muted">☰</span><select id="funit"><option value="g">g</option>${f.piece?`<option value="adet">adet (${f.piece} g)</option>`:''}</select></div>
+   <div class="frow"><span class="muted">±</span><input id="fqty" type="number" inputmode="decimal" value="${f.piece?1:100}" min="0"></div>
+   <div class="frow"><span class="muted">☰</span><select id="funit">${f.piece?`<option value="adet" selected>adet (1 adet = ${f.piece} g)</option>`:''}<option value="g">g</option></select></div>
    <button class="btn" data-act="addfood">KAYDET</button></div>
-  <div class="tiles" id="tiles">${tilesHTML(f,100)}</div>
+  <div class="tiles" id="tiles">${tilesHTML(f,f.piece||100)}</div>
   <div class="lbl">${labelHTML(f)}<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button></div>`;
 }
 function vEdit(){
@@ -402,7 +528,8 @@ function vRapor(){
   let body='';
   if(U.rTab==='kal'){
     const per=ds.map(d=>tot(dayItems(d)).kcal),nd=per.filter(v=>v>0).length;
-    body=`<div class="panel"><h3>Kalori</h3><div class="big">${n0(T.kcal)}</div><div class="rw muted"><span>Günlük Ort: ${nd?n0(T.kcal/nd):0}</span><span>Hedef: ${g.kcal} kcal</span></div>
+    let wb=0,wbn=0;ds.forEach(d=>{const e=tot(dayItems(d)).kcal;if(e>0&&d<=today()){const b=burn(d);if(b){wb+=e-b.total;wbn++}}});
+    body=`${wbn?`<div class="panel"><h3>Haftalık Denge</h3><div class="bal ${wb<0?'neg':'pos'}" style="margin-top:0">${n0(Math.abs(wb))} kcal ${wb<0?'açık':'fazla'}</div><div class="muted" style="font-size:14px;margin-top:6px">${wbn} günün toplamı · yaklaşık ${r1(Math.abs(wb)/7700)} kg ${wb<0?'yağ kaybı':'yağ artışı'}</div></div>`:''}<div class="panel"><h3>Kalori</h3><div class="big">${n0(T.kcal)}</div><div class="rw muted"><span>Günlük Ort: ${nd?n0(T.kcal/nd):0}</span><span>Hedef: ${g.kcal} kcal</span></div>
     ${barChart(ds,per.map(v=>[[v,'#27c96b']]),g.kcal)}
     <table class="tbl"><tr><th></th><th>kcal</th></tr>${MEALS.map(([k,nm])=>{const kc=items.filter(e=>(e.m||'ara')===k).reduce((a,e)=>a+(e.kcal||0),0);
       return `<tr><td><span class="sq" style="background:${MCOL[k]}"></span><span class="g">${nm}</span></td><td>(%${T.kcal?n0(kc/T.kcal*100):0}) &nbsp; ${kc?n0(kc):'-'}</td></tr>`}).join('')}</table></div>
@@ -457,9 +584,14 @@ function vHedef(){const g=S.settings;
   <div class="fld"><span>Protein <span class="muted">g</span></span><input id="tp" type="number" value="${g.protein}"></div>
   <div class="fld"><span>Karbonhidrat <span class="muted">g</span></span><input id="tc" type="number" value="${g.carb}"></div>
   <div class="fld"><span>Yağ <span class="muted">g</span></span><input id="tf" type="number" value="${g.fat}"></div>
+  <h3 style="margin:22px 0 6px">Vücut bilgileri</h3>
+  <div class="fld"><span>Boy <span class="muted">cm</span></span><input id="th" type="number" inputmode="numeric" value="${g.height||''}"></div>
+  <div class="fld"><span>Yaş</span><input id="ta" type="number" inputmode="numeric" value="${g.age||''}"></div>
+  <div class="fld"><span>Cinsiyet</span><select id="ts"><option value="">Seç</option><option value="e"${g.sex==='e'?' selected':''}>Erkek</option><option value="k"${g.sex==='k'?' selected':''}>Kadın</option></select></div>
+  <div class="fld"><span>Kilo</span><span class="muted">${lastWeight()!=null?lastWeight()+' kg (Kilom\'dan)':'Kilom\'dan gir'}</span></div>
   <button class="btn" data-act="savegoal" style="margin-top:18px">KAYDET</button></div>`;
 }
-function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts,moves:S.moves,prog:S.prog,anchor:S.anchor,wo:S.wo})}
+function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts,moves:S.moves,prog:S.prog,anchor:S.anchor,wo:S.wo,steps:S.steps,act:S.act})}
 function vYedek(){
   return backTop('Ayarlar ve Yedek')+`<div class="panel"><div class="fld"><span>Ad</span><input id="uname" value="${esc(S.name||'')}" style="width:60%"></div><button class="chip" data-act="savename" style="margin-top:12px">Kaydet</button></div>
   <div class="panel"><button class="btn" data-act="copy">Yedeği Kopyala</button><textarea readonly style="width:100%;height:80px;margin-top:10px">${esc(exportJSON())}</textarea></div>
@@ -548,6 +680,46 @@ function dayStatus(d){
 function fmtSec(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+p2(s%60)}
 function itemTxt(it){return `${it.sets} set × ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}`}
 
+/* ---------- Yakılan kalori ---------- */
+const ACTS=[['kosu','Koşu (orta tempo)',8.3],['kosuh','Koşu (hızlı)',9.8],['yuruyus','Hızlı yürüyüş',4.3],['bisiklet','Bisiklet',6.8],['yuzme','Yüzme',6],['futbol','Futbol',7],['basket','Basketbol',6.5],['ip','İp atlama',11],['merdiven','Merdiven çıkma',8],['diger','Diğer',0]];
+function actBy(k){return ACTS.find(a=>a[0]===k)||ACTS[ACTS.length-1]}
+function curWeight(d){const k=Object.keys(S.weights).filter(x=>x<=d).sort();return k.length?S.weights[k[k.length-1]]:(Object.keys(S.weights).length?S.weights[Object.keys(S.weights).sort()[0]]:null)}
+function profileOk(){const g=S.settings;return g.height>0&&g.age>0&&(g.sex==='e'||g.sex==='k')}
+function netMET(met,kg,min){return Math.max(0,met-1)*3.5*kg/200*min}
+function wkMinutes(w){
+  if(!w||!w.items)return 0;
+  if(w.startAt&&w.finAt&&w.finAt>w.startAt)return Math.min(180,(w.finAt-w.startAt)/60000);
+  let s=0;w.items.forEach(it=>{const n=Math.min(it.doneSets,it.sets);s+=n*((it.mode==='time'?it.secs:45)+(it.restSet||0))/60});return Math.min(180,s);
+}
+function burn(d){
+  const kg=curWeight(d);if(!profileOk()||!kg)return null;
+  const g=S.settings,bmr=10*kg+6.25*g.height-5*g.age+(g.sex==='e'?5:-161),base=bmr*1.2;
+  const steps=+S.steps[d]||0,km=steps*g.height*0.415/100000,stepK=km*kg*0.5;
+  const wk=netMET(5,kg,wkMinutes(S.wo[d]));
+  const act=(S.act[d]||[]).reduce((a,x)=>a+(x.kcal!=null&&x.kcal!==''?+x.kcal:netMET(actBy(x.t)[2],kg,+x.min||0)),0);
+  return{base,steps:stepK,km,wk,act,total:base+stepK+wk+act};
+}
+function balanceHTML(d,eaten){
+  const b=burn(d);
+  if(!b)return `<div class="meal" data-act="scr" data-s="hedef" style="cursor:pointer"><div class="mh"><span class="e">⚖️</span><h3 style="font-weight:400;color:var(--muted);font-size:17px">Yakılan kaloriyi hesaplamak için boy, yaş, cinsiyet ve kilonu gir</h3><span class="muted">›</span></div></div>`;
+  const diff=eaten-b.total,deficit=diff<0;
+  return `<div class="panel"><h3>Kalori Dengesi</h3>
+  <div class="rw"><span>Alınan</span><b>${n0(eaten)} kcal</b></div>
+  <div class="rw"><span>Yakılan</span><b>${n0(b.total)} kcal</b></div>
+  <div class="muted" style="font-size:14px;line-height:1.7">Bazal ve günlük yaşam ${n0(b.base)} · Adım ${n0(b.steps)} · Antrenman ${n0(b.wk)} · Aktivite ${n0(b.act)}</div>
+  <div class="bal ${deficit?'neg':'pos'}">${n0(Math.abs(diff))} kcal ${deficit?'açık':'fazla'}</div></div>`;
+}
+function vAct(){
+  const d=U.date,list=S.act[d]||[],kg=curWeight(d);
+  return backTop('Aktivite Ekle')+`<div class="panel">
+  <div class="fld"><span>Aktivite</span><select id="actT" style="width:58%">${ACTS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('')}</select></div>
+  <div class="fld"><span>Süre <span class="muted">dk</span></span><input id="actM" type="number" inputmode="numeric" placeholder="30"></div>
+  <div class="fld"><span>Kalori <span class="muted">isteğe bağlı</span></span><input id="actK" type="number" inputmode="numeric" placeholder="otomatik"></div>
+  <div class="muted" style="font-size:14px;margin-top:8px">Saatin ya da bandın kaloriyi gösteriyorsa buraya yazabilirsin. Boş bırakırsan süre ve kilona göre hesaplanır.</div>
+  <button class="btn" data-act="actadd" style="margin-top:14px">EKLE</button></div>
+  ${list.length?`<div class="panel"><h3>${fmtDate(d)}</h3>${list.map((x,i)=>{const k=x.kcal!=null&&x.kcal!==''?+x.kcal:(kg?netMET(actBy(x.t)[2],kg,+x.min||0):0);return `<div class="rw" style="border-bottom:1px solid var(--line)"><span>${esc(actBy(x.t)[1])}${x.min?' · '+x.min+' dk':''}</span><span>${n0(k)} kcal <button class="x" data-act="actdel" data-i="${i}" aria-label="Sil">✕</button></span></div>`}).join('')}</div>`:''}`;
+}
+
 /* ---------- Antrenman ekranları ---------- */
 function vAntrenman(){
   const tabs=[['bugun','Bugün'],['program','Program'],['hareket','Hareketler'],['takvim','Takvim']];
@@ -621,7 +793,7 @@ function wkCur(w){return w.items.findIndex(i=>i.doneSets<i.sets)}
 function wkStart(d){
   if(!S.wo[d]||!S.wo[d].items){const pf=planFor(d),pd=progDay(pf.pi);
     if(!pd.items.length)return;
-    S.wo={...S.wo,[d]:{pi:pf.pi,name:pd.name||'',fin:false,items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}))}};saveDay(d)}
+    S.wo={...S.wo,[d]:{pi:pf.pi,name:pd.name||'',fin:false,startAt:Date.now(),items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}))}};saveDay(d)}
   U.wkDate=d;U.tm=null;U.scr='wk';
 }
 function vWk(){
@@ -814,15 +986,15 @@ async function offSearch(q){
   U.off={q,status:'loading',items:[]};const fr=$('fres');if(fr)fr.innerHTML=resultsHTML();
   const F='&search_simple=1&action=process&json=1&page_size=25&fields=code,product_name,product_name_tr,brands,nutriments';
   const base='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+F;
-  let items=[],err=false;
-  const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const j=await r.json();return j.products||[]};
-  try{
-    items=await get(base+'&tagtype_0=countries&tag_contains_0=contains&tag_0=turkey');
-    if(items.length<8){const more=await get(base);const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))}
-  }catch(e){err=!items.length}
+  let items=[],err='';
+  const get=async u=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return j.hits||j.products||[]}finally{clearTimeout(tm)}};
+  const add=more=>{const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))};
+  try{add(await get('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=25&langs=tr,en&fields=code,product_name,product_name_tr,brands,nutriments'))}catch(e){err=e.name==='AbortError'?'zaman aşımı':e.message}
+  if(items.length<5){try{add(await get(base+'&tagtype_0=countries&tag_contains_0=contains&tag_0=turkey'));err=''}catch(e){if(!items.length)err=err||(e.name==='AbortError'?'zaman aşımı':e.message)}}
+  if(!items.length)err=err&&('('+err+')');else err='';
   const list=items.filter(p=>offName(p).nm).map(p=>({p,o:offToFood(p,p.code)}));
   if(!U.off||U.off.q!==q)return;
-  U.off={q,status:err?'err':'done',items:list};
+  U.off={q,status:err?'err':'done',items:list,err};
   const f2=$('fres');if(f2&&U.scr==='add')f2.innerHTML=resultsHTML();
 }
 
@@ -876,12 +1048,12 @@ async function doImport(el){
   const m=defMain();MAIN_KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k];else if(S[k]===undefined)S[k]=m[k]});
   S.settings=Object.assign(m.settings,o.settings||{});
   if(!Array.isArray(S.recent))S.recent=[];
-  const log=o.log||{},wo=o.workouts||{},wk=o.wo||{},dates=[...new Set([...Object.keys(log),...Object.keys(wo),...Object.keys(wk)])];
-  dates.forEach(d=>{if(log[d])S.log[d]=log[d];if(wo[d])S.workouts[d]=wo[d];if(wk[d])S.wo[d]=wk[d]});migrate();
+  const log=o.log||{},wo=o.workouts||{},wk=o.wo||{},st=o.steps||{},ac=o.act||{},dates=[...new Set([...Object.keys(log),...Object.keys(wo),...Object.keys(wk),...Object.keys(st),...Object.keys(ac)])];
+  dates.forEach(d=>{if(log[d])S.log[d]=log[d];if(wo[d])S.workouts[d]=wo[d];if(wk[d])S.wo[d]=wk[d];if(st[d])S.steps[d]=st[d];if(ac[d])S.act[d]=ac[d]});migrate();
   saveMain();
   for(let i=0;i<dates.length;i+=400){
     const b=writeBatch(db);
-    dates.slice(i,i+400).forEach(d=>b.set(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null}));
+    dates.slice(i,i+400).forEach(d=>b.set(dayDoc(d),{log:S.log[d]||[],exs:(S.workouts[d]||{exs:[]}).exs,wo:S.wo[d]||null,steps:S.steps[d]||null,act:S.act[d]||null}));
     await b.commit().catch(e=>console.error(e));
   }
   U.scr=null;render();
@@ -912,6 +1084,9 @@ function actInner(a,el){
     case 'setq':U.fq=d.q;top=false;break;
     case 'clearq':U.fq='';top=false;break;
     case 'pick':{const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
+    case 'actadd':{const t=$('actT').value,m=+$('actM').value||0,k=$('actK').value;if(!m&&k==='')return;
+      const x={t,min:m};if(k!=='')x.kcal=+k;S.act={...S.act,[U.date]:[...(S.act[U.date]||[]),x]};saveDay(U.date);toast('Aktivite eklendi');top=false;break}
+    case 'actdel':{const l=[...(S.act[U.date]||[])];l.splice(i,1);S.act={...S.act,[U.date]:l};saveDay(U.date);top=false;break}
     case 'offsearch':offSearch(U.fq);return;
     case 'offpick':{const x=U.off&&U.off.items[i];if(!x)return;const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(v=>v!==q)].slice(0,10)}
       if(x.o){saveOffFood({...x.o},false);return}
@@ -936,7 +1111,7 @@ function actInner(a,el){
     case 'aseg':U.aTab=d.t;break;
     case 'savew':{const v=$('wkg').value;if(v==='')return;S.weights={...S.weights,[today()]:+v};saveMain();top=false;break}
     case 'delw':{const w={...S.weights};delete w[d.d];S.weights=w;saveMain();top=false;break}
-    case 'savegoal':['kcal:tkcal','protein:tp','carb:tc','fat:tf'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});saveMain();U.scr=null;break;
+    case 'savegoal':['kcal:tkcal','protein:tp','carb:tc','fat:tf','height:th','age:ta'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});if($('ts').value)S.settings.sex=$('ts').value;S.settings={...S.settings};saveMain();goBack();return;
     case 'savename':{const v=$('uname').value.trim();if(v){S.name=v;saveMain()}top=false;break}
     case 'copy':try{navigator.clipboard.writeText(exportJSON()).then(()=>{el.textContent='Kopyalandı ✓'},()=>{})}catch(e){}return;
     case 'import':doImport(el);return;
@@ -975,8 +1150,9 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='dateSel'){if(t.value){U.date=t.value;render()}return}
   if(t.id==='mealSel'){U.meal=t.value;return}
-  if(t.id==='funit'){updTiles();return}
+  if(t.id==='funit'){const f=foodBy(U.fn),q=$('fqty');if(f&&f.piece&&q){q.value=t.value==='adet'?Math.max(1,Math.round((+q.value||0)/f.piece)):Math.round((+q.value||0)*f.piece)}updTiles();return}
   if(t.id==='gal'&&t.files&&t.files[0]){onGallery(t.files[0]);return}
+  if(t.id==='stepsIn'){const v=Math.max(0,Math.round(+t.value||0));S.steps={...S.steps,[U.date]:v||null};saveDay(U.date);render();return}
   if(t.classList.contains('pg')){pgChange(t);return}
   if(t.classList.contains('formIn')&&t.files&&t.files[0]){setFormPhoto(t.dataset.d,t.files[0]);return}
   if(t.classList.contains('mvfile')&&t.files&&t.files[0]){setMoveMedia(t.dataset.id,t.files[0]);return}
@@ -989,7 +1165,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='scan')startScan();
@@ -1012,8 +1188,8 @@ async function boot(){
   if(!ok){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`);return}
   getRedirectResult(auth).catch(e=>{loginErr='Giriş yapılamadı: '+e.code});
   onAuthStateChanged(auth,u=>{
-    if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{},wo:{}});gateLogin();return}
-    if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{},wo:{}})}
+    if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}});gateLogin();return}
+    if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}})}
     user=u;
     if(pendMain){pendMain=false;saveMain()}
     pendDays.forEach(d=>saveDay(d));pendDays.clear();
