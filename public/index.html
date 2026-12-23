@@ -11,7 +11,7 @@
 <style>
 :root{--bg:#050a14;--top:#1c2333;--card:#2a3142;--card2:#222938;--text:#f2f4f8;--muted:#8d96a8;--acc:#27c96b;--yel:#f2e21b;--warn:#f0a350;--line:#3a4256;--red:#ef6b63}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{touch-action:manipulation}
+html,body{touch-action:manipulation;overscroll-behavior-y:none}
 body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;padding-top:env(safe-area-inset-top)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
@@ -44,7 +44,9 @@ body.full #app{padding-bottom:30px}
 .mh .kc{color:var(--muted)}
 .plus{color:var(--acc);font-size:34px;line-height:24px;font-weight:300}
 .it{display:flex;align-items:center;gap:10px;padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
-.it .nm{flex:1}.it small{display:block;color:var(--muted)}
+.it .nm{flex:1}.it small{display:block;color:var(--muted);font-size:15px;margin-top:2px}.it small.g{color:var(--acc)}
+.it{align-items:flex-start}.it>span{padding-top:2px}
+.mac{display:grid;grid-template-columns:repeat(4,1fr);color:var(--muted);font-size:14px;margin-top:6px}.mhead{font-size:12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.mhead+.mac{color:var(--text)}
 .x{color:var(--muted);padding:4px 6px}
 .summary{margin:18px 16px;display:grid;grid-template-columns:1fr auto;gap:10px 12px;font-size:18px}
 .summary b{font-weight:600;text-align:right}
@@ -457,7 +459,11 @@ function vGunluk(){
     return `<button class="dc${on?' on':''}${dd===U.date?' sel':''}" data-act="setdate" data-d="${dd}"><i></i>${d[0]}</button>`}).join('');
   const meals=MEALS.map(([k,nm,e])=>{const its=items.map((x,i)=>[x,i]).filter(([x])=>(x.m||'ara')===k);
     const kc=its.reduce((a,[x])=>a+(x.kcal||0),0);
-    return `<div class="meal"><div class="mh"><span class="e">${e}</span><h3>${nm}</h3>${its.length?`<span class="kc">${n0(kc)}</span>`:''}<button class="plus" data-act="add" data-m="${k}" aria-label="${nm} ekle">+</button></div>${its.map(([x,i])=>`<div class="it"><div class="nm">${esc(x.n)}<small>${x.g} g</small></div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
+    const mt=tot(its.map(([x])=>x)),pc=v=>g.kcal?'%'+n0(v/g.kcal*100):'';
+    const mac=o=>`<div class="mac"><span>${r1(o.f||0)}</span><span>${r1(o.c||0)}</span><span>${r1(o.p||0)}</span><span>${pc(o.kcal||0)}</span></div>`;
+    return `<div class="meal"><div class="mh"><span class="e">${e}</span><h3>${nm}</h3>${its.length?`<span class="kc">${n0(kc)}</span>`:''}<button class="plus" data-act="add" data-m="${k}" aria-label="${nm} ekle">+</button></div>
+    ${its.length?`<div class="mac mhead"><span>Yağ</span><span>Karb</span><span>Prot</span><span>Hedef</span></div>${mac(mt)}`:''}
+    ${its.map(([x,i])=>`<div class="it"><div class="nm">${esc(x.n)}<small class="g">${esc(x.ql||x.g+' g')}</small>${mac(x)}</div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
   const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=progDay(planFor(U.date).pi),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
   const pct=g.kcal?n0(t.kcal/g.kcal*100):0;
   return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
@@ -1130,9 +1136,11 @@ function actInner(a,el){
       NK.forEach(k=>{const v=$('e_'+k).value;if(v!=='')o[k]=+v});const pc=+$('e_piece').value;if(pc>0)o.piece=pc;
       S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();U.fn=n;U.scr='food';break}
     case 'addfood':{const f=foodBy(U.fn);if(!f)return;const g=curG(f);if(g<=0)return;
-      (S.log[U.date]=S.log[U.date]||[]).push(Object.assign({n:f.n,g:Math.round(g),m:U.meal},scale(f,g)));saveDay(U.date);
+      const u=$('funit').value,q=+$('fqty').value||0,ql=u==='g'?null:u.startsWith('egg:')?`${q} adet (${u.slice(4)} boy)`:`${q} adet`;
+      const ent=Object.assign({n:f.n,g:Math.round(g),m:U.meal},scale(f,g));if(ql)ent.ql=ql;
+      (S.log[U.date]=S.log[U.date]||[]).push(ent);saveDay(U.date);
       U.scr=null;U.view='gunluk';U.fq='';break}
-    case 'delfood':if(S.log[U.date]){S.log[U.date].splice(i,1);saveDay(U.date)}top=false;break;
+    case 'delfood':{const x=(S.log[U.date]||[])[i];if(!x)return;if(!confirm(`${x.n} (${x.ql||x.g+' g'}) silinsin mi?`))return;S.log[U.date].splice(i,1);saveDay(U.date);top=false;break}
     case 'rw':U.rOff=Math.min(0,U.rOff+ +d.d);top=false;break;
     case 'rtab':U.rTab=d.t;top=false;break;
     case 'aseg':U.aTab=d.t;break;
