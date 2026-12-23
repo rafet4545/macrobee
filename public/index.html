@@ -132,6 +132,10 @@ body.full nav,body.gate nav{display:none}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px}.cmp .media{aspect-ratio:3/4;width:100%}
 label.chip{cursor:pointer;display:inline-block}
 .btn2:disabled{opacity:.4}
+.wknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--muted)}.wknav button{font-size:20px;padding:4px 12px;color:var(--text)}.wknav button:disabled{opacity:.25}
+.wkc.prevw{box-shadow:inset 0 0 0 2px #586176}
+.wkin{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.wkin label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:14px}.wkin input{font-size:22px;font-weight:700;text-align:center;width:100%;min-width:0}
+.hist{margin-top:10px}.hrow{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px;align-items:center;padding:4px 0}.hrow input{padding:6px 8px;text-align:center;width:100%;min-width:0}
 .bal{margin-top:12px;text-align:center;font-size:24px;font-weight:700;padding:12px;border-radius:12px}.bal.neg{background:#123222;color:var(--acc)}.bal.pos{background:#3a1c1c;color:var(--red)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#3a4256;color:var(--text);padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;pointer-events:none}
 .scanbox{position:relative;margin:12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4}
@@ -837,7 +841,7 @@ function wkStart(d){
   if(!S.wo[d]||!S.wo[d].items){const pf=planFor(d),pd=progDay(pf.pi);
     if(!pd.items.length)return;
     S.wo={...S.wo,[d]:{pi:pf.pi,name:pd.name||'',fin:false,startAt:Date.now(),items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}))}};saveDay(d)}
-  U.wkDate=d;U.tm=null;U.scr='wk';
+  U.wkDate=d;U.tm=null;U.wkView=null;U.scr='wk';
 }
 function vWk(){
   const d=U.wkDate,w=S.wo[d];if(!w)return backTop('Antrenman');
@@ -847,22 +851,29 @@ function vWk(){
     ${formDays.has(d)?mediaEl('form:'+d,'form'):''}
     <label class="btn2" style="max-width:320px;text-align:center">📷 ${formDays.has(d)?'Form fotoğrafını değiştir':'Form fotoğrafı ekle'}<input type="file" accept="image/*" class="formIn" data-d="${d}" hidden></label>
     <button class="btn" data-act="wkexit" style="max-width:320px">BİTİR</button>${done?'<button class="muted" data-act="wkundo">↶ Son seti geri al</button>':''}</div>`;
-  const it=w.items[ci],mv=moveBy(it.mid),tm=U.tm,left=it.sets-it.doneSets;
-  const timer=tm?`<div class="timer ${tm.kind==='set'?'set':''}"><div class="muted">${tm.kind==='set'?'Set süresi':tm.kind==='restNext'?'Sonraki harekete dinlenme':'Set arası dinlenme'}</div><div class="tv" id="tv">${fmtSec((tm.end-Date.now())/1000)}</div>${tm.kind==='set'?'':'<button class="chip" data-act="skiprest">Dinlenmeyi atla</button>'}</div>`:'';
-  const btn=tm&&tm.kind==='set'?'':it.mode==='time'?`<button class="btn" data-act="wkgo">▶ SETİ BAŞLAT (${fmtSec(it.secs)})</button>`:`<button class="btn" data-act="wkset">✓ SETİ TAMAMLADIM</button>`;
-  const next=w.items.slice(ci+1);
+  const tm=U.tm,vi=(U.wkView!=null&&U.wkView>=0&&U.wkView<w.items.length)?U.wkView:ci,it=w.items[vi],mv=moveBy(it.mid),isCur=vi===ci,left=it.sets-it.doneSets;
+  const lg=it.log||[],prev=lastLog(it.mid,d);
+  const timer=tm&&isCur?`<div class="timer ${tm.kind==='set'?'set':''}"><div class="muted">${tm.kind==='set'?'Set süresi':tm.kind==='restNext'?'Sonraki harekete dinlenme':'Set arası dinlenme'}</div><div class="tv" id="tv">${fmtSec((tm.end-Date.now())/1000)}</div>${tm.kind==='set'?'':'<button class="chip" data-act="skiprest">Dinlenmeyi atla</button>'}</div>`:'';
+  const kgDef=lg.length&&lg[lg.length-1].kg!=null?lg[lg.length-1].kg:(prev&&prev.length&&prev[0].kg!=null?prev[0].kg:'');
+  const inputs=isCur&&!(tm&&tm.kind==='set')?`<div class="wkin"><label>Kilo<input id="wkKg" type="number" inputmode="decimal" step="0.5" placeholder="—" value="${kgDef}"></label>${it.mode==='time'?'':`<label>Tekrar<input id="wkReps" type="number" inputmode="numeric" value="${it.reps}"></label>`}</div>`:'';
+  const btn=!isCur?`<button class="btn" data-act="wkview" data-i="-1">ŞU ANKİ HAREKETE DÖN</button>`:tm&&tm.kind==='set'?'':it.mode==='time'?`<button class="btn" data-act="wkgo">▶ SETİ BAŞLAT (${fmtSec(it.secs)})</button>`:`<button class="btn" data-act="wkset">✓ SETİ TAMAMLADIM</button>`;
+  const fmtL=x=>`${x.kg!=null&&x.kg!==''?x.kg+' kg × ':''}${x.reps!=null?x.reps:'✓'}`;
+  const hist=lg.length?`<div class="hist">${lg.map((x,j)=>`<div class="hrow"><span class="muted">${j+1}. set</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="kg" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${x.kg??''}"><span class="muted">kg ×</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="reps" type="number" inputmode="numeric" placeholder="tekrar" value="${x.reps??''}"></div>`).join('')}</div>`:'';
+  const nav=`<div class="wknav"><button data-act="wkview" data-i="${vi-1}" ${vi>0?'':'disabled'} aria-label="Önceki hareket">◀</button><span>Hareket ${vi+1}/${w.items.length}${isCur?'':' · ön izleme'}</span><button data-act="wkview" data-i="${vi+1}" ${vi<w.items.length-1?'':'disabled'} aria-label="Sonraki hareket">▶</button></div>`;
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${esc(w.name||'Antrenman')}</h1><span class="muted">${done}/${total} set</span></div>
   <div class="bar" style="margin:0;border-radius:0;height:6px"><div style="width:${total?done/total*100:0}%"></div></div>
-  <div class="panel wkc">${mv&&mv.media?mediaEl('move:'+mv.id,'big'):''}
-   <div class="muted">Hareket ${ci+1}/${w.items.length}</div><h2>${esc(it.n)}</h2>
-   <div class="setline">Set ${it.doneSets+1}/${it.sets} · ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}</div>
+  <div class="panel wkc${isCur?'':' prevw'}" id="wkcard">${nav}${mv&&mv.media?mediaEl('move:'+mv.id,'big'):''}
+   <h2>${esc(it.n)}</h2>
+   <div class="setline">${it.doneSets>=it.sets?'Tamamlandı ✓':`Set ${it.doneSets+1}/${it.sets}`} · ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}</div>
+   ${prev?`<div class="muted" style="margin-top:4px">Geçen sefer: ${prev.map(fmtL).join(', ')}</div>`:''}
    <div class="dots">${Array.from({length:it.sets},(_,j)=>`<i class="${j<it.doneSets?'on':''}"></i>`).join('')}</div>
    <div class="bar" style="grid-column:auto"><div style="width:${it.doneSets/it.sets*100}%"></div></div>
-   <div class="muted" style="margin-top:6px">${left} set kaldı</div>
-   ${timer}<div style="margin-top:14px">${btn}</div>
-   <button class="btn2" data-act="wkundo" style="margin-top:10px"${done?'':' disabled'}>↶ Geri al</button></div>
-  ${next.length?`<div class="panel"><h3>Sıradakiler</h3>${next.map(x=>`<div class="rw" style="border-bottom:1px solid var(--line)"><span>${esc(x.n)}</span><span class="muted">${itemTxt(x)}</span></div>`).join('')}</div>`:''}`;
+   <div class="muted" style="margin-top:6px">${Math.max(0,left)} set kaldı</div>
+   ${hist}${timer}${inputs}<div style="margin-top:14px">${btn}</div>
+   ${isCur?`<button class="btn2" data-act="wkundo" style="margin-top:10px"${done?'':' disabled'}>↶ Geri al</button>`:''}</div>`;
 }
+function lastLog(mid,d){const ks=Object.keys(S.wo).filter(k=>k<d).sort().reverse();
+  for(const k of ks){const w=S.wo[k];const it=w&&w.items&&w.items.find(x=>x.mid===mid&&x.log&&x.log.length);if(it)return it.log}return null}
 let tick=null,audioCtx=null,lastBeep=-1,wakeLock=null;
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 function beep(f,ms){try{unlockAudio();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+ms/1000);o.start(t);o.stop(t+ms/1000)}catch(e){}}
@@ -877,7 +888,9 @@ function runTick(){
   },200);
 }
 function wkCompleteSet(){
-  const d=U.wkDate,w=S.wo[d];if(!w)return;const ci=wkCur(w);if(ci<0)return;const it=w.items[ci];it.doneSets++;
+  const d=U.wkDate,w=S.wo[d];if(!w)return;const ci=wkCur(w);if(ci<0)return;const it=w.items[ci];
+  const kgE=$('wkKg'),rpE=$('wkReps'),kg=kgE&&kgE.value!==''?+kgE.value:null,reps=it.mode==='time'?null:(rpE&&rpE.value!==''?+rpE.value:it.reps);
+  it.log=[...(it.log||[]),{kg,reps}].slice(0,it.sets);it.doneSets++;U.wkView=null;
   const nci=wkCur(w);
   if(nci<0){w.fin=true;w.finAt=Date.now();U.tm=null;saveDay(d);beep(988,200);setTimeout(()=>beep(1319,400),220);render();return}
   saveDay(d);
@@ -888,7 +901,7 @@ function wkUndo(){
   const d=U.wkDate,w=S.wo[d];if(!w)return;U.tm=null;
   let k=w.items.length-1;while(k>=0&&!w.items[k].doneSets)k--;if(k<0)return;
   const ci=wkCur(w);if(ci>=0&&w.items[ci].doneSets>0)k=ci;
-  w.items[k].doneSets--;w.fin=false;delete w.finAt;saveDay(d);render();
+  w.items[k].doneSets--;if(w.items[k].log&&w.items[k].log.length>w.items[k].doneSets)w.items[k].log=w.items[k].log.slice(0,w.items[k].doneSets);w.fin=false;delete w.finAt;U.wkView=null;saveDay(d);render();
 }
 async function keepAwake(on){
   try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}
@@ -1179,6 +1192,7 @@ function actInner(a,el){
     case 'wkset':unlockAudio();if(U.tm&&U.tm.kind==='set')return;U.tm=null;wkCompleteSet();return;
     case 'wkgo':{unlockAudio();const w=S.wo[U.wkDate],it=w&&w.items[wkCur(w)];if(it)startTimer('set',it.secs);return}
     case 'wkundo':wkUndo();return;
+    case 'wkview':{const w=S.wo[U.wkDate];if(!w)return;U.wkView=i<0?null:i;render();return}
     case 'skiprest':U.tm=null;render();return;
     case 'wkexit':goBack();return;
     case 'mbak':backupMedia(el);return;
@@ -1188,6 +1202,11 @@ function actInner(a,el){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)act(el.dataset.act,el)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+let swX=null,swY=null;
+document.addEventListener('touchstart',e=>{if(U.scr==='wk'&&e.target.closest('#wkcard')&&!e.target.closest('input')){swX=e.touches[0].clientX;swY=e.touches[0].clientY}else swX=null},{passive:true});
+document.addEventListener('touchend',e=>{if(swX==null)return;const dx=e.changedTouches[0].clientX-swX,dy=e.changedTouches[0].clientY-swY;swX=null;
+  if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;const w=S.wo[U.wkDate];if(!w)return;const ci=wkCur(w);if(ci<0)return;
+  const vi=U.wkView!=null?U.wkView:ci,nv=Math.min(w.items.length-1,Math.max(0,vi+(dx<0?1:-1)));U.wkView=nv===ci?null:nv;render()},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fsearch'){e.preventDefault();e.target.blur();offSearch(U.fq)}});
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('input',e=>{const t=e.target;
@@ -1206,6 +1225,8 @@ document.addEventListener('change',e=>{const t=e.target;
     updTiles();return}
   if(t.id==='gal'&&t.files&&t.files[0]){onGallery(t.files[0]);return}
   if(t.id==='stepsIn'){const v=Math.max(0,Math.round(+t.value||0));S.steps={...S.steps,[U.date]:v||null};saveDay(U.date);render();return}
+  if(t.classList.contains('lg')){const w=S.wo[U.wkDate];if(!w)return;const it=w.items[+t.dataset.i];if(!it||!it.log||!it.log[+t.dataset.j])return;
+    it.log[+t.dataset.j][t.dataset.f]=t.value===''?null:+t.value;saveDay(U.wkDate);return}
   if(t.classList.contains('pg')){pgChange(t);return}
   if(t.classList.contains('formIn')&&t.files&&t.files[0]){setFormPhoto(t.dataset.d,t.files[0]);return}
   if(t.classList.contains('mvfile')&&t.files&&t.files[0]){setMoveMedia(t.dataset.id,t.files[0]);return}
