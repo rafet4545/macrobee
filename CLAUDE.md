@@ -34,10 +34,10 @@ Derleme adımı yok, paketleyici yok. Kod düz JavaScript, bilerek tek dosyada.
 
 ## Yayınlama
 
-1. `public/sw.js` içindeki `CACHE = 'macrobee-vN'` sürümünü bir artır (yoksa telefonlar eski sürümde kalır).
+1. `public/sw.js` içindeki `CACHE = 'macrobee-vN'` sürümünü ve `public/index.html` içindeki `VER = N` sayısını birlikte bir artır (ikisi aynı olmalı; yoksa telefonlar eski sürümde kalır).
 2. `main`'e commit ve push.
 3. GitHub Actions (`Firebase'e yükle`) yaklaşık 40 sn'de yayına alır. Durum: `gh run list -R rafet4545/macrobee -L 1`.
-4. Rafet uygulamayı tamamen kapatıp açmalı, gerekirse iki kez.
+4. Uygulama açılışta ve öne gelince `sw.js`'teki sürüme bakar, yeniyse "Yeni sürüm hazır, Yenile" düğmesi çıkar (tam ekranlarda ve antrenmanda gizli). Sürüm Ayarlar'ın altında yazar.
 
 Actions, `FIREBASE_SERVICE_ACCOUNT` secret'ı ile sadece **hosting** yükler. Bu anahtarın Firestore kurallarını yükleme yetkisi yok. `firestore.rules` değişirse Rafet'in Firebase konsolunda Firestore → Rules'a elle yapıştırıp Publish demesi gerekir.
 

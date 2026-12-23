@@ -93,6 +93,8 @@ body.full nav,body.gate nav{display:none}
 .menu button span{flex:1}.menu button:last-child{border:0}
 .menu button .mi{flex:none;width:32px;display:grid;place-items:center;font-size:24px}
 .ms button{padding:13px 16px;font-size:18px}.ms small{display:block;font-size:13px;font-weight:400;margin-top:2px}.ms b{text-align:right}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:696px;margin:auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card2);border:1px solid var(--acc);border-radius:14px;padding:12px 16px;box-shadow:0 6px 24px #000a}
+body.full #upd,body.gate #upd{display:none}
 .pills{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px}
 .pill{background:var(--card2);border-radius:999px;padding:13px 20px;display:flex;justify-content:space-between;align-items:center;font-size:18px;cursor:pointer}
 .fld{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -343,6 +345,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const VER=24; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -695,7 +698,8 @@ function vYedek(){
   <div class="panel"><textarea id="imp" placeholder="Yedeği yapıştır" style="width:100%;height:80px"></textarea><button class="btn2" data-act="import" style="margin-top:10px">İçe Aktar</button></div>
   <div class="panel"><h3>Fotoğraf ve videolar</h3><div class="muted" style="margin-bottom:12px">Form fotoğrafları ve hareket görselleri sadece bu telefonda duruyor. Ara ara yedek al.</div>
   <button class="btn" data-act="mbak">Fotoğrafları Yedekle (.zip)</button>
-  <label class="btn2" style="display:block;text-align:center;margin-top:10px">Yedekten Geri Yükle<input type="file" accept=".zip,application/zip" class="zipIn" hidden></label></div>`;
+  <label class="btn2" style="display:block;text-align:center;margin-top:10px">Yedekten Geri Yükle<input type="file" accept=".zip,application/zip" class="zipIn" hidden></label></div>
+  <div class="muted" style="text-align:center;margin:18px">Sürüm ${VER}</div>`;
 }
 
 /* ---------- Antrenman ---------- */
@@ -1191,6 +1195,7 @@ function actInner(a,el){
   const d=el.dataset,i=+d.i;let top=true;
   switch(a){
     case 'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;gateInstall()})}return;
+    case 'update':sessionStorage.setItem('macrobee.upd',$('upd').dataset.ver);el.textContent='Yenileniyor…';setTimeout(()=>location.reload(),700);return; // bekleyen kayıtlar yazılsın
     case 'login':doLogin();return;
     case 'logout':clearCache();cachedUser=null;signOut(auth);return;
     case 'go':U.view=d.v;U.scr=null;break;
@@ -1324,7 +1329,22 @@ function render(){
 }
 
 /* ---------- Başlat ---------- */
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let swReg=null,lastChk=0;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});
+/* Yeni sürüm kontrolü: açılışta ve uygulama öne gelince. Kendiliğinden yenilemez, düğme gösterir. */
+async function checkUpdate(){
+  if(Date.now()-lastChk<60000)return;lastChk=Date.now();
+  try{
+    const r=await fetch('sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=+((await r.text()).match(/macrobee-v(\d+)/)||[])[1];
+    if(!(v>VER))return;
+    if(swReg)swReg.update().catch(()=>{});
+    if($('upd')||sessionStorage.getItem('macrobee.upd')===String(v))return;
+    const e=document.createElement('div');e.id='upd';e.dataset.ver=v;e.innerHTML='<span>Yeni sürüm hazır</span><button class="chip" data-act="update">Yenile</button>';document.body.appendChild(e);
+  }catch(e){lastChk=0}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 if(!standalone&&!devBypass){gateInstall()}
 else{
   if(loadCache()){ready=true;render()}
