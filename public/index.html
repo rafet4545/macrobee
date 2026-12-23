@@ -345,7 +345,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=24; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=25; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -630,7 +630,8 @@ function vBen(){
   <div style="padding:18px 16px;display:flex;align-items:center;gap:16px">${avatar(true)}<div><div style="font-size:24px;font-weight:700">${esc(S.name||'')}</div><div class="muted" style="font-size:14px">${esc(me()&&me().email||'')}</div></div></div>
   <div class="pills"><div class="pill" data-act="go" data-v="gunluk">🍴<b>${n0(t.kcal)} kcal</b></div><div class="pill" data-act="go" data-v="antrenman">🏋️<b>${wc} idman</b></div><div class="pill" data-act="scr" data-s="olcud" data-k="kilo">⚖️<b>${lw!=null?lw+' kg':'-'}</b></div><div class="pill" data-act="scr" data-s="hedef">🎯<b>${S.settings.kcal}</b></div></div>
   <div class="menu"><button data-act="scr" data-s="olcu"><span class="mi">📏</span><span>Ölçülerim</span>›</button><button data-act="scr" data-s="hedef"><span class="mi">🎯</span><span>Kalori ve Hedeflerim</span>›</button><button data-act="prog"><span class="mi">📅</span><span>Programım</span>›</button></div>
-  <div class="menu"><button data-act="scr" data-s="yedek"><span class="mi">⚙️</span><span>Ayarlar ve Yedek</span>›</button><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>`;
+  <div class="menu"><button data-act="scr" data-s="yedek"><span class="mi">⚙️</span><span>Ayarlar ve Yedek</span>›</button><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>
+  <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu</div>`;
 }
 function lineChart(pts,lbl){
   if(pts.length<2)return '';const W=340,H=150,P=24,vs=pts.map(p=>p[1]),mn=Math.min(...vs)-0.5,mx=Math.max(...vs)+0.5;
@@ -698,8 +699,7 @@ function vYedek(){
   <div class="panel"><textarea id="imp" placeholder="Yedeği yapıştır" style="width:100%;height:80px"></textarea><button class="btn2" data-act="import" style="margin-top:10px">İçe Aktar</button></div>
   <div class="panel"><h3>Fotoğraf ve videolar</h3><div class="muted" style="margin-bottom:12px">Form fotoğrafları ve hareket görselleri sadece bu telefonda duruyor. Ara ara yedek al.</div>
   <button class="btn" data-act="mbak">Fotoğrafları Yedekle (.zip)</button>
-  <label class="btn2" style="display:block;text-align:center;margin-top:10px">Yedekten Geri Yükle<input type="file" accept=".zip,application/zip" class="zipIn" hidden></label></div>
-  <div class="muted" style="text-align:center;margin:18px">Sürüm ${VER}</div>`;
+  <label class="btn2" style="display:block;text-align:center;margin-top:10px">Yedekten Geri Yükle<input type="file" accept=".zip,application/zip" class="zipIn" hidden></label></div>`;
 }
 
 /* ---------- Antrenman ---------- */
