@@ -460,6 +460,9 @@ function vGunluk(){
 }
 
 /* ---------- Yemek ekle ---------- */
+const EGG={S:42,M:51,L:60,XL:69};
+function isEgg(f){const n=fold(f.n);return n.includes('yumurta')&&!n.includes('beyaz')&&!n.includes('sari')}
+function unitG(u,f){if(u&&u.startsWith('egg:'))return EGG[u.slice(4)]||51;if(u==='adet')return f.piece||0;return 1}
 function fold(x){return String(x).toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ü/g,'u').replace(/[()%,.]/g,' ')}
 function foodRow(f){return `<div class="li" data-act="pick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb"><span class="g">100 g</span>&nbsp; <span class="muted">${n0(f.kcal)} kcal (%${n0(f.kcal/S.settings.kcal*100)})</span></div></div></div>`}
 function resultsHTML(){
@@ -497,10 +500,11 @@ function vFood(){
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button></div>
   <div style="background:var(--top);padding:0 16px 18px;border-bottom:1px solid var(--line)"><div style="font-size:34px;font-weight:700">${esc(f.n)}</div></div>
   <div style="padding:18px 16px;background:#030711"><div style="font-size:18px;margin-bottom:14px">Günlüğe Ekle</div>
-   <div class="frow"><span class="muted">±</span><input id="fqty" type="number" inputmode="decimal" value="${f.piece?1:100}" min="0"></div>
-   <div class="frow"><span class="muted">☰</span><select id="funit">${f.piece?`<option value="adet" selected>adet (1 adet = ${f.piece} g)</option>`:''}<option value="g">g</option></select></div>
+   <div class="frow"><span class="muted">±</span><input id="fqty" type="number" inputmode="decimal" value="${f.piece||isEgg(f)?1:100}" min="0"></div>
+   <div class="frow"><span class="muted">☰</span><select id="funit">${isEgg(f)?Object.keys(EGG).map(k=>`<option value="egg:${k}"${(S.settings.eggSize||'M')===k?' selected':''}>adet · ${k} boy (${EGG[k]} g)</option>`).join(''):''}${!isEgg(f)&&f.piece?`<option value="adet" selected>adet (1 adet = ${f.piece} g)</option>`:''}<option value="g">g</option></select></div>
+   ${!isEgg(f)&&!f.piece?`<div class="frow" id="pcrow"><span class="muted">＋</span><input id="pcg" type="number" inputmode="decimal" placeholder="1 adet kaç gram?"><button class="chip" data-act="setpiece">Adet tanımla</button></div>`:''}
    <button class="btn" data-act="addfood">KAYDET</button></div>
-  <div class="tiles" id="tiles">${tilesHTML(f,f.piece||100)}</div>
+  <div class="tiles" id="tiles">${tilesHTML(f,isEgg(f)?EGG[S.settings.eggSize||'M']:(f.piece||100))}</div>
   <div class="lbl">${labelHTML(f)}<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button></div>`;
 }
 function vEdit(){
@@ -960,7 +964,7 @@ async function lookupBarcode(code){
   setScanMsg('Aranıyor… ('+code+')');
   let p=null;
   try{
-    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_tr,brands,nutriments');
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_tr,brands,nutriments,serving_quantity');
     const j=await r.json();if(j&&j.status===1)p=j.product;
   }catch(e){}
   const nu=p&&p.nutriments||{};
@@ -981,6 +985,7 @@ function offToFood(p,code){
   const o={n:full,bc:code||undefined,src:'off',kcal:Math.round(kcal*10)/10,p:num(nu.proteins_100g),c:num(nu.carbohydrates_100g),f:num(nu.fat_100g),
     sf:num(nu['saturated-fat_100g']),tf:num(nu['trans-fat_100g']),mf:num(nu['monounsaturated-fat_100g']),pf:num(nu['polyunsaturated-fat_100g']),
     s:num(nu.sugars_100g),fi:num(nu.fiber_100g),na:mg(num(nu.sodium_100g)),ch:mg(num(nu.cholesterol_100g)),k:mg(num(nu.potassium_100g))};
+  const sq=num(p.serving_quantity);if(sq&&sq>0&&sq<=500)o.piece=Math.round(sq*10)/10;
   Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});return o;
 }
 function saveOffFood(o,push=true){
@@ -991,12 +996,12 @@ function saveOffFood(o,push=true){
 async function offSearch(q){
   q=q.trim();if(q.length<2)return;
   U.off={q,status:'loading',items:[]};const fr=$('fres');if(fr)fr.innerHTML=resultsHTML();
-  const F='&search_simple=1&action=process&json=1&page_size=25&fields=code,product_name,product_name_tr,brands,nutriments';
+  const F='&search_simple=1&action=process&json=1&page_size=25&fields=code,product_name,product_name_tr,brands,nutriments,serving_quantity';
   const base='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+F;
   let items=[],err='';
   const get=async u=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return j.hits||j.products||[]}finally{clearTimeout(tm)}};
   const add=more=>{const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))};
-  try{add(await get('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=25&langs=tr,en&fields=code,product_name,product_name_tr,brands,nutriments'))}catch(e){err=e.name==='AbortError'?'zaman aşımı':e.message}
+  try{add(await get('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=25&langs=tr,en&fields=code,product_name,product_name_tr,brands,nutriments,serving_quantity'))}catch(e){err=e.name==='AbortError'?'zaman aşımı':e.message}
   if(items.length<5){try{add(await get(base+'&tagtype_0=countries&tag_contains_0=contains&tag_0=turkey'));err=''}catch(e){if(!items.length)err=err||(e.name==='AbortError'?'zaman aşımı':e.message)}}
   if(!items.length)err=err&&('('+err+')');else err='';
   const list=items.filter(p=>offName(p).nm).map(p=>({p,o:offToFood(p,p.code)}));
@@ -1039,7 +1044,7 @@ addEventListener('popstate',e=>{
 function goBack(){if(navDepth>0)history.back();else{backAction();render();window.scrollTo(0,0)}}
 
 /* ---------- Olaylar ---------- */
-function curG(f){const q=+$('fqty').value||0;return $('funit').value==='adet'&&f.piece?q*f.piece:q}
+function curG(f){const q=+$('fqty').value||0;return q*unitG($('funit').value,f)}
 function updTiles(){const f=foodBy(U.fn);if(f&&$('tiles'))$('tiles').innerHTML=tilesHTML(f,curG(f))}
 async function doLogin(){
   loginErr='';
@@ -1094,6 +1099,8 @@ function actInner(a,el){
     case 'actadd':{const t=$('actT').value,m=+$('actM').value||0,k=$('actK').value;if(!m&&k==='')return;
       const x={t,min:m};if(k!=='')x.kcal=+k;S.act={...S.act,[U.date]:[...(S.act[U.date]||[]),x]};saveDay(U.date);toast('Aktivite eklendi');top=false;break}
     case 'actdel':{const l=[...(S.act[U.date]||[])];l.splice(i,1);S.act={...S.act,[U.date]:l};saveDay(U.date);top=false;break}
+    case 'setpiece':{const v=+$('pcg').value;if(!(v>0))return;const f=foodBy(U.fn);if(!f)return;
+      const o={...f,piece:Math.round(v*10)/10};S.foods=[...S.foods.filter(x=>x.n!==o.n),o];saveMain();toast('1 adet = '+o.piece+' g');top=false;break}
     case 'offsearch':offSearch(U.fq);return;
     case 'offpick':{const x=U.off&&U.off.items[i];if(!x)return;const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(v=>v!==q)].slice(0,10)}
       if(x.o){saveOffFood({...x.o},false);return}
@@ -1157,7 +1164,12 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='dateSel'){if(t.value){U.date=t.value;render()}return}
   if(t.id==='mealSel'){U.meal=t.value;return}
-  if(t.id==='funit'){const f=foodBy(U.fn),q=$('fqty');if(f&&f.piece&&q){q.value=t.value==='adet'?Math.max(1,Math.round((+q.value||0)/f.piece)):Math.round((+q.value||0)*f.piece)}updTiles();return}
+  if(t.id==='funit'){const f=foodBy(U.fn),q=$('fqty');
+    if(f&&q){const prevG=+q.dataset.g||0,u=t.value;
+      if(u==='g'){if(prevG)q.value=Math.round((+q.value||0)*prevG)}else if(!prevG){q.value=Math.max(1,Math.round((+q.value||0)/unitG(u,f)))}
+      q.dataset.g=u==='g'?0:unitG(u,f);
+      if(u.startsWith('egg:')){S.settings={...S.settings,eggSize:u.slice(4)};saveMain()}}
+    updTiles();return}
   if(t.id==='gal'&&t.files&&t.files[0]){onGallery(t.files[0]);return}
   if(t.id==='stepsIn'){const v=Math.max(0,Math.round(+t.value||0));S.steps={...S.steps,[U.date]:v||null};saveDay(U.date);render();return}
   if(t.classList.contains('pg')){pgChange(t);return}
@@ -1175,6 +1187,7 @@ function render(){
   const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,kilo:vKilo,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
+  if(U.scr==='food'){const f=foodBy(U.fn),q=$('fqty'),u=$('funit');if(f&&q&&u)q.dataset.g=u.value==='g'?0:unitG(u.value,f)}
   if(U.scr==='scan')startScan();
   keepAwake(U.scr==='wk');
   if(U.scr==='wk'&&U.tm)runTick();
