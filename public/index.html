@@ -411,7 +411,7 @@ function seedOnce(){
   const prog=JSON.parse(JSON.stringify(S.prog||{}));prog[pi]={off:false,name:'Omuz',items};
   S.moves=moves;S.prog=prog;return true;
 }
-function onReady(meta){if(!meta.fromCache&&seedOnce())saveMain();const first=!ready;ready=true;persistCache();if(first)render();else if(!meta.hasPendingWrites)softRender()}
+function onReady(meta){const sd=seedOnce();if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
 function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
   unsub.forEach(f=>f());unsub=[];
