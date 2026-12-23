@@ -53,6 +53,7 @@ Actions, `FIREBASE_SERVICE_ACCOUNT` secret'ı ile sadece **hosting** yükler. Bu
 
 `users/{uid}` (ana belge):
 - `foods` kullanıcının eklediği yiyecekler (`{n, kcal, p, c, f, sf, tf, mf, pf, s, fi, na, ch, k, piece, bc, src}`; değerler 100 g başına, `piece` 1 adet gramı, `bc` barkod)
+- `meas` vücut ölçüleri `{bel: {tarih: cm}, ukolR: {...}}` (anahtarlar `MEAS` listesinde; kilo `weights`'te kalır, `boy`un son kaydı `settings.height` ile eşitlenir)
 - `weights` `{tarih: kg}`, `settings` (kcal, protein, carb, fat, height, age, sex, eggSize)
 - `moves` hareket kütüphanesi `[{id, n, media}]`
 - `prog` haftalık program `{0..6: {off, name, items:[{mid, sets, mode:'reps'|'time', reps, secs, restSet, restNext}]}}` (dinlenmeler saniye)
