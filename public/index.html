@@ -463,7 +463,8 @@ function gateLogin(){gate(`<button class="gbtn" data-act="login"><svg width="20"
 
 /* ---------- Veri yardımcıları ---------- */
 function allFoods(){const m=new Map();DEF_FOODS.forEach(f=>m.set(f.n,f));(S.foods||[]).forEach(f=>m.set(f.n,f));return[...m.values()]}
-function foodBy(n){return allFoods().find(f=>f.n===n)}
+function foodBy(n){return allFoods().find(f=>f.n===n)||(typeof U!=='undefined'&&U.tmpFood&&U.tmpFood.n===n?U.tmpFood:null)}
+function editEnt(){return U.editIdx!=null?(S.log[U.date]||[])[U.editIdx]:null}
 function scale(f,g){const o={};NK.forEach(k=>{if(f[k]!=null&&f[k]!=='')o[k]=f[k]*g/100});return o}
 function dayItems(d){return S.log[d]||[]}
 function tot(items){const t={};NK.forEach(k=>t[k]=0);items.forEach(e=>NK.forEach(k=>{if(e[k])t[k]+=e[k]}));return t}
@@ -491,7 +492,7 @@ function vGunluk(){
     const mac=o=>`<div class="mac"><span>${r1(o.f||0)}</span><span>${r1(o.c||0)}</span><span>${r1(o.p||0)}</span><span>${pc(o.kcal||0)}</span></div>`;
     return `<div class="meal"><div class="mh"><span class="e">${e}</span><h3>${nm}</h3>${its.length?`<span class="kc">${n0(kc)}</span>`:''}<button class="plus" data-act="add" data-m="${k}" aria-label="${nm} ekle">+</button></div>
     ${its.length?`<div class="mac mhead"><span>Yağ</span><span>Karb</span><span>Prot</span><span>Hedef</span></div>${mac(mt)}`:''}
-    ${its.map(([x,i])=>`<div class="it"><div class="nm">${esc(x.n)}<small class="g">${esc(x.ql||x.g+' g')}</small>${mac(x)}</div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
+    ${its.map(([x,i])=>`<div class="it"><div class="nm" data-act="editent" data-i="${i}" style="cursor:pointer">${esc(x.n)}<small class="g">${esc(x.ql||x.g+' g')}</small>${mac(x)}</div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
   const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=progDay(planFor(U.date).pi),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
   const pct=g.kcal?n0(t.kcal/g.kcal*100):0;
   return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
@@ -545,14 +546,18 @@ function labelHTML(f){return `<h2>Besin Değerleri</h2><table><tr class="main"><
   ${NUT.map(([k,nm,u,l])=>`<tr class="${l===0?'main':l===1?'sub':''}"><td>${nm}</td><td>${fv(f[k],u)}</td></tr>`).join('')}</table><div class="thick"></div>`}
 function vFood(){
   const f=foodBy(U.fn);if(!f){U.scr='add';return vAdd()}
+  const ee=editEnt();let eq=null,eu=null;
+  if(ee){const m=/^([\d.,]+) adet(?: \((S|M|L|XL) boy\))?/.exec(ee.ql||'');if(m){eq=m[1];eu=m[2]?'egg:'+m[2]:'adet'}else{eq=ee.g;eu='g'}}
+  const usel=(v,def)=>eu?(v===eu?' selected':''):def;
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button></div>
   <div style="background:var(--top);padding:0 16px 18px;border-bottom:1px solid var(--line)"><div style="font-size:34px;font-weight:700">${esc(f.n)}</div></div>
-  <div style="padding:18px 16px;background:#030711"><div style="font-size:18px;margin-bottom:14px">Günlüğe Ekle</div>
-   <div class="frow"><span class="muted">±</span><input id="fqty" type="text" inputmode="decimal" value="${f.piece||isEgg(f)?1:100}" min="0"></div>
-   <div class="frow"><span class="muted">☰</span><select id="funit">${isEgg(f)?Object.keys(EGG).map(k=>`<option value="egg:${k}"${(S.settings.eggSize||'M')===k?' selected':''}>adet · ${k} boy (${EGG[k]} g)</option>`).join(''):''}${!isEgg(f)&&f.piece?`<option value="adet" selected>adet (1 adet = ${f.piece} g)</option>`:''}<option value="g">g</option></select></div>
+  <div style="padding:18px 16px;background:#030711"><div style="font-size:18px;margin-bottom:14px">${ee?'Kaydı Düzenle':'Günlüğe Ekle'}</div>
+   <div class="frow"><span class="muted">±</span><input id="fqty" type="text" inputmode="decimal" value="${eq!=null?eq:(f.piece||isEgg(f)?1:100)}" min="0"></div>
+   <div class="frow"><span class="muted">☰</span><select id="funit">${isEgg(f)?Object.keys(EGG).map(k=>`<option value="egg:${k}"${usel('egg:'+k,(S.settings.eggSize||'M')===k?' selected':'')}>adet · ${k} boy (${EGG[k]} g)</option>`).join(''):''}${!isEgg(f)&&f.piece?`<option value="adet"${usel('adet',' selected')}>adet (1 adet = ${f.piece} g)</option>`:''}<option value="g"${usel('g','')}>g</option></select></div>
+   ${ee?`<div class="frow"><span class="muted">🍽</span><select id="fmeal">${MEALS.map(([k,nm])=>`<option value="${k}"${(ee.m||'ara')===k?' selected':''}>${nm}</option>`).join('')}</select></div>`:''}
    ${!isEgg(f)&&!f.piece?`<div class="frow" id="pcrow"><span class="muted">＋</span><input id="pcg" type="text" inputmode="decimal" placeholder="1 adet kaç gram?"><button class="chip" data-act="setpiece">Adet tanımla</button></div>`:''}
-   <button class="btn" data-act="addfood">KAYDET</button></div>
-  <div class="tiles" id="tiles">${tilesHTML(f,isEgg(f)?EGG[S.settings.eggSize||'M']:(f.piece||100))}</div>
+   <button class="btn" data-act="addfood">${ee?'GÜNCELLE':'KAYDET'}</button></div>
+  <div class="tiles" id="tiles">${tilesHTML(f,ee?ee.g:isEgg(f)?EGG[S.settings.eggSize||'M']:(f.piece||100))}</div>
   <div class="lbl">${labelHTML(f)}<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button></div>`;
 }
 function vEdit(){
@@ -1085,13 +1090,13 @@ function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='
 function backAction(){
   const sc=U.scr;
   if(sc==='scan'){stopScan();U.scr='add'}
-  else if(sc==='food')U.scr=U.from||null;
+  else if(sc==='food'){U.scr=U.from||null;U.editIdx=null;U.tmpFood=null}
   else if(sc==='edit')U.scr=U.fn?'food':'add';
   else if(sc==='add'){U.scr=null;U.fq=''}
   else U.scr=null;
 }
 let exitArmed=false,guardSet=false,navDepth=0,addBase=0;
-function navState(d){return {mb:1,d,view:U.view,scr:U.scr,fn:U.fn,from:U.from,newName:U.newName,newBc:U.newBc,aTab:U.aTab,meal:U.meal,addTab:U.addTab,wkDate:U.wkDate,fd:U.fd}}
+function navState(d){return {mb:1,d,view:U.view,scr:U.scr,fn:U.fn,from:U.from,newName:U.newName,newBc:U.newBc,aTab:U.aTab,meal:U.meal,addTab:U.addTab,wkDate:U.wkDate,fd:U.fd,editIdx:U.editIdx}}
 function navKey(){return [U.view,U.scr,U.fn,U.aTab,U.fd].join('|')}
 function navPush(){navDepth++;history.pushState(navState(navDepth),'')}
 addEventListener('pointerdown',()=>{if(!guardSet&&me()&&ready){guardSet=true;navDepth=0;history.pushState(navState(0),'')}},true);
@@ -1106,7 +1111,7 @@ addEventListener('popstate',e=>{
     return;
   }
   navDepth=st.d||0;
-  ['view','scr','fn','from','newName','newBc','aTab','meal','addTab','wkDate','fd'].forEach(k=>{if(st[k]!==undefined)U[k]=st[k]});
+  ['view','scr','fn','from','newName','newBc','aTab','meal','addTab','wkDate','fd','editIdx'].forEach(k=>{if(st[k]!==undefined)U[k]=st[k]});
   if(U.scr!=='scan')stopScan();
   render();window.scrollTo(0,0);
 });
@@ -1141,10 +1146,11 @@ async function doImport(el){
 }
 function act(a,el){
   const nk=navKey(),dep=navDepth;
-  if((a==='add'||a==='search')&&!U.scr)addBase=dep;
+  if((a==='add'||a==='search'||a==='editent')&&!U.scr)addBase=dep;
+  U._saved=false;
   const before=(S.log[U.date]||[]).length;
   actInner(a,el);
-  if(a==='addfood'&&(S.log[U.date]||[]).length>before&&guardSet&&navDepth>addBase){history.go(-(navDepth-addBase));return}
+  if(a==='addfood'&&((S.log[U.date]||[]).length>before||U._saved)&&guardSet&&navDepth>addBase){history.go(-(navDepth-addBase));return}
   if(navKey()!==nk&&me()&&ready&&guardSet)navPush();
 }
 function actInner(a,el){
@@ -1159,12 +1165,12 @@ function actInner(a,el){
     case 'close':U.fq='';goBack();return;
     case 'back':goBack();return;
     case 'setdate':U.date=d.d;top=false;break;
-    case 'add':U.meal=d.m;U.scr='add';U.fq='';U.addTab='ara';break;
+    case 'add':U.editIdx=null;U.tmpFood=null;U.meal=d.m;U.scr='add';U.fq='';U.addTab='ara';break;
     case 'search':U.meal=mealByTime();U.scr='add';U.fq='';U.addTab='ara';break;
     case 'atab':U.addTab=d.t;break;
     case 'setq':U.fq=d.q;top=false;break;
     case 'clearq':U.fq='';top=false;break;
-    case 'pick':{const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
+    case 'pick':{U.editIdx=null;U.tmpFood=null;const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(x=>x!==q)].slice(0,10);saveMain()}U.fn=d.n;U.from='add';U.scr='food';break}
     case 'actadd':{const t=$('actT').value,m=+$('actM').value||0,k=$('actK').value;if(!m&&k==='')return;
       const x={t,min:m};if(k!=='')x.kcal=+k;S.act={...S.act,[U.date]:[...(S.act[U.date]||[]),x]};saveDay(U.date);toast('Aktivite eklendi');top=false;break}
     case 'actdel':{const l=[...(S.act[U.date]||[])];l.splice(i,1);S.act={...S.act,[U.date]:l};saveDay(U.date);top=false;break}
@@ -1188,8 +1194,13 @@ function actInner(a,el){
     case 'addfood':{const f=foodBy(U.fn);if(!f)return;const g=curG(f);if(g<=0)return;
       const u=$('funit').value,q=numIn($('fqty').value)||0,ql=u==='g'?null:u.startsWith('egg:')?`${q} adet (${u.slice(4)} boy)`:`${q} adet`;
       const ent=Object.assign({n:f.n,g:Math.round(g),m:U.meal},scale(f,g));if(ql)ent.ql=ql;
-      (S.log[U.date]=S.log[U.date]||[]).push(ent);saveDay(U.date);
+      if(U.editIdx!=null&&editEnt()){ent.m=$('fmeal')?$('fmeal').value:editEnt().m;S.log[U.date][U.editIdx]=ent;U._saved=true}
+      else (S.log[U.date]=S.log[U.date]||[]).push(ent);
+      saveDay(U.date);U.editIdx=null;U.tmpFood=null;
       U.scr=null;U.view='gunluk';U.fq='';break}
+    case 'editent':{const x=(S.log[U.date]||[])[i];if(!x)return;U.editIdx=i;U.meal=x.m||'ara';U.from=null;
+      U.tmpFood=foodBy(x.n)?null:{n:x.n,...Object.fromEntries(NK.filter(k=>x[k]!=null).map(k=>[k,x[k]*100/(x.g||100)]))};
+      U.fn=x.n;U.scr='food';break}
     case 'delfood':{const x=(S.log[U.date]||[])[i];if(!x)return;if(!confirm(`${x.n} (${x.ql||x.g+' g'}) silinsin mi?`))return;S.log[U.date].splice(i,1);saveDay(U.date);top=false;break}
     case 'rw':U.rOff=Math.min(0,U.rOff+ +d.d);top=false;break;
     case 'rtab':U.rTab=d.t;top=false;break;
