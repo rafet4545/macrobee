@@ -44,7 +44,7 @@ Actions, `FIREBASE_SERVICE_ACCOUNT` secret'ı ile sadece **hosting** yükler. Bu
 ## Mimari
 
 - **Firebase SDK:** `www.gstatic.com/firebasejs/12.19.0/` üzerinden dinamik `import()`. İlk ekran Firebase beklenmeden, `localStorage['macrobee.cache']` içindeki son verilerle hemen çiziliyor, Firebase arka planda bağlanıyor.
-- **Kapı ekranları:** Tarayıcıda (standalone değilse) sadece "Yükle" ekranı çıkar. Test için adresin sonuna `?dev` ekle.
+- **Kapı ekranları:** Tarayıcıda (standalone değilse) sadece "Yükle" ekranı çıkar. iPhone'da Safari/Chrome için "Paylaş → Ana Ekrana Ekle" adımları gösterilir. Test için adresin sonuna `?dev` ekle.
 - **Durum:** `S` = kullanıcı verisi, `U` = ekran durumu (view, scr, fn, date...). Her şey `render()` ile `#app.innerHTML`'e çiziliyor. Tıklamalar `data-act` ile `act()` → `actInner()` switch'ine gidiyor.
 - **Geri tuşu:** Her ekran değişiminde `history.pushState` (Chrome, kullanıcı dokunuşu olmadan eklenen kayıtları atladığı için ilk dokunuşta bir guard kaydı eklenir). `popstate` durumu geri yükler.
 - **Kaydetme:** `saveMain()` (debounce'lu) ve `saveDay(date)`. Snapshot dinleyiciler, yazma bekleyen (hasPendingWrites) güncellemelerde yeniden çizmez. Kullanıcı bir kutuya yazarken render ertelenir (`softRender`).
@@ -64,6 +64,8 @@ Actions, `FIREBASE_SERVICE_ACCOUNT` secret'ı ile sadece **hosting** yükler. Bu
 - `log` yenenler `[{n, g, m:'kahvalti'|'ogle'|'aksam'|'ara', ql?, kcal, p, c, f, ...}]` (`ql` adet etiketi, örn. "4 adet (L boy)")
 - `wo` o günün antrenmanı `{pi, name, fin, startAt, finAt, items:[{...programItem, n, doneSets, log:[{kg, reps, skip?:'set'|'move'}]}]}` (atlanan setler de `doneSets`'i artırır; gerçekten yapılan için `doneReal(it)`)
 - `steps`, `act` (ekstra aktiviteler `[{t, min, kcal?}]`), `exs` (eski)
+
+`profiles/{uid}`: `{name, email, photo, created, lastSeen}`. Her kullanıcı açılışta ve birkaç dakikada bir kendi profilini günceller. Admin paneli (`vAdmin`, Ben sekmesinde) sadece `ADMIN_UIDS` içindeki kullanıcıya görünür; kurallarda da aynı UID tanımlı olmalı. Diğer kullanıcıların yemek/antrenman verisi admin dahil kimseye açık değil.
 
 Fotoğraflar (form fotoğrafları ve hareket görselleri) **sadece telefonda**, IndexedDB `macrobee-media`, store `m`. Anahtarlar `form:YYYY-MM-DD`, `form:YYYY-MM-DD#2`..., `move:{id}`. Firebase Storage kullanılmıyor (Blaze plan gerektiriyor). Zip yedekleme `vYedek` ekranında (JSZip, cdnjs), ama Ayarlar menüsü Rafet'in isteğiyle v26'dan beri gizli. Çıkış yapmak fotoğrafları silmez.
 
