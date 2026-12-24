@@ -350,7 +350,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=29; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=30; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -683,7 +683,7 @@ function vBen(){
   <div class="menu"><button data-act="scr" data-s="olcu"><span class="mi">📏</span><span>Ölçülerim</span>›</button><button data-act="scr" data-s="hedef"><span class="mi">🎯</span><span>Kalori ve Hedeflerim</span>›</button><button data-act="prog"><span class="mi">📅</span><span>Programım</span>›</button></div>
   <div class="menu"><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>
   ${isAdmin()?`<div class="menu"><button data-act="admin"><span class="mi">🛡️</span><span>Admin</span>›</button></div>`:''}
-  <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu<br><button class="muted" data-act="copyuid" style="font-size:12px;margin-top:6px;text-decoration:underline">Kullanıcı ID'mi kopyala</button></div>`;
+  <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu</div>`;
 }
 function lineChart(pts,lbl){
   if(pts.length<2)return '';const W=340,H=150,P=24,vs=pts.map(p=>p[1]),mn=Math.min(...vs)-0.5,mx=Math.max(...vs)+0.5;
