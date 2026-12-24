@@ -350,7 +350,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=28; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=29; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -443,7 +443,7 @@ function touchProfile(first){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')touchProfile(false)});
 setInterval(()=>{if(document.visibilityState==='visible')touchProfile(false)},180000);
-const ADMIN_UIDS=[];
+const ADMIN_UIDS=['IpWBfCjtu6aFxrs5OTuBUTKk2zi1'];
 function isAdmin(){return !!(user&&ADMIN_UIDS.includes(user.uid))}
 let adminData={status:'idle',items:[]};
 async function loadAdmin(){
