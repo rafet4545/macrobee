@@ -347,7 +347,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=26; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=27; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -627,7 +627,7 @@ function vRapor(){
 function lastWeight(){const k=Object.keys(S.weights).sort();return k.length?S.weights[k[k.length-1]]:null}
 function vBen(){
   const t=tot(dayItems(today())),lw=lastWeight();
-  const ws=weekStart(today());let wc=0;for(let i=0;i<7;i++){const w=S.workouts[addD(ws,i)];if(w&&w.exs.some(e=>e.sets.some(v=>v!=='')))wc++}
+  const ws=weekStart(today());let wc=0;for(let i=0;i<7;i++){const w=S.wo[addD(ws,i)];if(w&&w.fin)wc++} // bu hafta bitirilen antrenmanlar
   return `<div class="top">${avatar()}<h1></h1></div>
   <div style="padding:18px 16px;display:flex;align-items:center;gap:16px">${avatar(true)}<div><div style="font-size:24px;font-weight:700">${esc(S.name||'')}</div><div class="muted" style="font-size:14px">${esc(me()&&me().email||'')}</div></div></div>
   <div class="pills"><div class="pill" data-act="go" data-v="gunluk">🍴<b>${n0(t.kcal)} kcal</b></div><div class="pill" data-act="go" data-v="antrenman">🏋️<b>${wc} idman</b></div><div class="pill" data-act="scr" data-s="olcud" data-k="kilo">⚖️<b>${lw!=null?lw+' kg':'-'}</b></div><div class="pill" data-act="scr" data-s="hedef">🎯<b>${S.settings.kcal}</b></div></div>
