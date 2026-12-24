@@ -137,6 +137,9 @@ body.full #upd,body.gate #upd{display:none}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px}.cmp .media{aspect-ratio:3/4;width:100%}
 label.chip{cursor:pointer;display:inline-block}
 .btn2:disabled{opacity:.4}
+.iossteps{text-align:left;max-width:320px;margin:0;padding-left:22px;line-height:2;font-size:17px}.iosarrow{font-size:40px;color:#4da3ff;animation:bob 1.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(8px)}}
+.astats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px}.astats div{background:var(--card2);border-radius:12px;padding:12px 6px;text-align:center;color:var(--muted);font-size:13px}.astats b{display:block;color:var(--text);font-size:24px}
+.arow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc)}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fcell{position:relative}.fcell .media{aspect-ratio:3/4;width:100%}.fx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff}
 .fcnt{position:absolute;top:2px;right:4px;z-index:1;font-size:11px;background:#000a;border-radius:8px;padding:0 5px}
 .wknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:var(--muted)}.wknav button{font-size:20px;padding:4px 12px;color:var(--text)}.wknav button:disabled{opacity:.25}
@@ -168,7 +171,7 @@ label.chip{cursor:pointer;display:inline-block}
 </nav>
 
 <script type="module">
-let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,firebaseConfig;
+let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs,firebaseConfig;
 
 /* ---------- Sabitler ---------- */
 const DEF_FOODS=[
@@ -347,7 +350,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=27; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=28; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -389,7 +392,7 @@ async function loadFirebase(){
   const V='https://www.gstatic.com/firebasejs/12.19.0/';
   const [a,au,fs,cfg]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),import('./firebase-config.js')]);
   ({initializeApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}=au);
-  ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch}=fs);
+  ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs}=fs);
   firebaseConfig=cfg.firebaseConfig;
   if(String(firebaseConfig.apiKey||'').startsWith('BURAYA'))return false;
   const app=initializeApp(firebaseConfig);
@@ -432,6 +435,41 @@ function seedOnce(){
   const prog=JSON.parse(JSON.stringify(S.prog||{}));prog[pi]={off:false,name:'Omuz',items};
   S.moves=moves;S.prog=prog;return true;
 }
+let lastTouch=0;
+function touchProfile(first){
+  if(!user||!db)return;const now=Date.now();if(!first&&now-lastTouch<120000)return;lastTouch=now;
+  const ct=Date.parse(user.metadata&&user.metadata.creationTime||'')||now;
+  setDoc(doc(db,'profiles',user.uid),{name:user.displayName||'',email:user.email||'',photo:user.photoURL||'',created:ct,lastSeen:now},{merge:true}).catch(e=>console.error(e));
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')touchProfile(false)});
+setInterval(()=>{if(document.visibilityState==='visible')touchProfile(false)},180000);
+const ADMIN_UIDS=[];
+function isAdmin(){return !!(user&&ADMIN_UIDS.includes(user.uid))}
+let adminData={status:'idle',items:[]};
+async function loadAdmin(){
+  adminData={status:'loading',items:[]};render();
+  try{const qs=await getDocs(collection(db,'profiles'));const items=[];qs.forEach(d=>items.push({id:d.id,...d.data()}));items.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));adminData={status:'done',items,at:Date.now()}}
+  catch(e){adminData={status:'err',items:[],err:e.code||e.message}}
+  if(U.scr==='admin')render();
+}
+function ago(t){if(!t)return '-';const m=Math.floor((Date.now()-t)/60000);if(m<5)return 'şu an aktif';if(m<60)return m+' dk önce';const h=Math.floor(m/60);if(h<24)return h+' saat önce';const d=Math.floor(h/24);return d+' gün önce'}
+function vAdmin(){
+  if(!isAdmin())return backTop('Admin')+'<div class="panel muted">Bu sayfaya erişimin yok.</div>';
+  const a=adminData,now=Date.now(),it=a.items;
+  let body='';
+  if(a.status==='loading'||a.status==='idle')body='<div class="panel muted">Yükleniyor…</div>';
+  else if(a.status==='err')body=`<div class="panel"><div class="err" style="max-width:none">Liste alınamadı (${esc(a.err)}). Firestore kurallarını güncellediğinden emin ol.</div></div>`;
+  else{
+    const sod=new Date();sod.setHours(0,0,0,0);
+    const online=it.filter(x=>now-(x.lastSeen||0)<300000).length,todayN=it.filter(x=>(x.lastSeen||0)>=sod.getTime()).length,week=it.filter(x=>now-(x.lastSeen||0)<7*864e5).length;
+    body=`<div class="astats"><div><b>${it.length}</b>Toplam</div><div><b>${online}</b>Şu an</div><div><b>${todayN}</b>Bugün</div><div><b>${week}</b>7 gün</div></div>
+    <div class="panel">${it.map(x=>{const on=now-(x.lastSeen||0)<300000;return `<div class="arow"><div class="av" style="width:42px;height:42px">${x.photo?`<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer">`:esc((x.name||x.email||'?')[0])}</div>
+      <div style="flex:1;min-width:0"><b>${esc(x.name||'İsimsiz')}</b>${on?' <span class="dot"></span>':''}<div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(x.email||'')}</div><div class="muted" style="font-size:13px">Kayıt: ${x.created?new Date(x.created).toLocaleDateString('tr-TR'):'-'}</div></div>
+      <div class="muted" style="font-size:13px;text-align:right;${on?'color:var(--acc)':''}">${ago(x.lastSeen)}</div></div>`}).join('')||'<span class="muted">Henüz kullanıcı yok</span>'}</div>
+    <div class="panel"><button class="btn2" data-act="adminrefresh">Yenile</button></div>`;
+  }
+  return backTop('Admin')+body;
+}
 function onReady(meta){const sd=seedOnce();if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
 function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
@@ -460,7 +498,18 @@ addEventListener('appinstalled',()=>{installed=true;installEvt=null;if(!standalo
 let loginErr='';
 
 function gate(html){document.body.className='gate';$('app').innerHTML=`<div class="gatebox"><img src="icons/icon-512.png" alt=""><h1>Macrobee</h1>${html}</div>`}
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const SHARE_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4da3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+function gateIOS(){
+  const ua=navigator.userAgent,chrome=/CriOS/.test(ua),safari=!chrome&&/Safari/.test(ua)&&!/FxiOS|EdgiOS|OPiOS/.test(ua);
+  const steps=chrome?[`Adres çubuğunun sağındaki <b>Paylaş</b> ${SHARE_SVG} butonuna bas`,`<b>Ana Ekrana Ekle</b>'yi seç`,`Sağ üstte <b>Ekle</b>'ye bas`,`Ana ekrandaki <b>Macrobee</b> ikonundan aç`]
+    :safari?[`Alttaki <b>Paylaş</b> ${SHARE_SVG} butonuna bas`,`Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'yi seç`,`Sağ üstte <b>Ekle</b>'ye bas`,`Ana ekrandaki <b>Macrobee</b> ikonundan aç`]
+    :[`Bu sayfayı <b>Safari</b>'de aç`,`Alttaki <b>Paylaş</b> ${SHARE_SVG} butonuna bas`,`<b>Ana Ekrana Ekle</b> → <b>Ekle</b>`,`Ana ekrandaki <b>Macrobee</b> ikonundan aç`];
+  gate(`<div class="muted">iPhone'da kullanmak için önce ana ekrana ekle:</div>
+   <ol class="iossteps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>${safari?'<div class="iosarrow">↓</div>':''}`);
+}
 function gateInstall(){
+  if(IOS)return gateIOS();
   if(installed)return gate(`<div class="muted">Yüklendi. Ana ekrandaki Macrobee ikonundan aç.</div>`);
   gate(installEvt?`<div class="muted">Kullanmak için önce yükle.</div><button class="btn" data-act="install">Yükle</button>`
     :`<div class="muted">Kullanmak için önce yükle:<br>Chrome menüsü <b>⋮</b> → <b>Uygulamayı yükle</b></div>`);
@@ -633,7 +682,8 @@ function vBen(){
   <div class="pills"><div class="pill" data-act="go" data-v="gunluk">🍴<b>${n0(t.kcal)} kcal</b></div><div class="pill" data-act="go" data-v="antrenman">🏋️<b>${wc} idman</b></div><div class="pill" data-act="scr" data-s="olcud" data-k="kilo">⚖️<b>${lw!=null?lw+' kg':'-'}</b></div><div class="pill" data-act="scr" data-s="hedef">🎯<b>${S.settings.kcal}</b></div></div>
   <div class="menu"><button data-act="scr" data-s="olcu"><span class="mi">📏</span><span>Ölçülerim</span>›</button><button data-act="scr" data-s="hedef"><span class="mi">🎯</span><span>Kalori ve Hedeflerim</span>›</button><button data-act="prog"><span class="mi">📅</span><span>Programım</span>›</button></div>
   <div class="menu"><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>
-  <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu</div>`;
+  ${isAdmin()?`<div class="menu"><button data-act="admin"><span class="mi">🛡️</span><span>Admin</span>›</button></div>`:''}
+  <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu<br><button class="muted" data-act="copyuid" style="font-size:12px;margin-top:6px;text-decoration:underline">Kullanıcı ID'mi kopyala</button></div>`;
 }
 function lineChart(pts,lbl){
   if(pts.length<2)return '';const W=340,H=150,P=24,vs=pts.map(p=>p[1]),mn=Math.min(...vs)-0.5,mx=Math.max(...vs)+0.5;
@@ -696,7 +746,7 @@ function vHedef(){const g=S.settings;
 }
 function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,meas:S.meas,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts,moves:S.moves,prog:S.prog,anchor:S.anchor,wo:S.wo,steps:S.steps,act:S.act})}
 function vYedek(){
-  return backTop('Ayarlar ve Yedek')+`<div class="panel"><div class="fld"><span>Ad</span><input id="uname" value="${esc(S.name||'')}" style="width:60%"></div><button class="chip" data-act="savename" style="margin-top:12px">Kaydet</button></div>
+  return backTop('Ayarlar ve Yedek')+`<div class="panel"><div class="muted" style="font-size:14px">Kullanıcı ID</div><div style="font-family:monospace;word-break:break-all;margin:6px 0 10px">${esc(user?user.uid:'-')}</div><button class="chip" data-act="copyuid">Kopyala</button></div>`+`<div class="panel"><div class="fld"><span>Ad</span><input id="uname" value="${esc(S.name||'')}" style="width:60%"></div><button class="chip" data-act="savename" style="margin-top:12px">Kaydet</button></div>
   <div class="panel"><button class="btn" data-act="copy">Yedeği Kopyala</button><textarea readonly style="width:100%;height:80px;margin-top:10px">${esc(exportJSON())}</textarea></div>
   <div class="panel"><textarea id="imp" placeholder="Yedeği yapıştır" style="width:100%;height:80px"></textarea><button class="btn2" data-act="import" style="margin-top:10px">İçe Aktar</button></div>
   <div class="panel"><h3>Fotoğraf ve videolar</h3><div class="muted" style="margin-bottom:12px">Form fotoğrafları ve hareket görselleri sadece bu telefonda duruyor. Ara ara yedek al.</div>
@@ -1236,6 +1286,9 @@ function actInner(a,el){
     case 'actdel':{const l=[...(S.act[U.date]||[])];l.splice(i,1);S.act={...S.act,[U.date]:l};saveDay(U.date);top=false;break}
     case 'setpiece':{const v=numIn($('pcg').value);if(!(v>0))return;const f=foodBy(U.fn);if(!f)return;
       const o={...f,piece:Math.round(v*10)/10};S.foods=[...S.foods.filter(x=>x.n!==o.n),o];saveMain();toast('1 adet = '+o.piece+' g');top=false;break}
+    case 'admin':U.scr='admin';loadAdmin();break;
+    case 'adminrefresh':loadAdmin();return;
+    case 'copyuid':try{navigator.clipboard.writeText(user.uid).then(()=>{el.textContent='Kopyalandı ✓'},()=>{})}catch(e){}return;
     case 'offsearch':offSearch(U.fq);return;
     case 'offpick':{const x=U.off&&U.off.items[i];if(!x)return;const q=U.fq.trim();if(q){S.recent=[q,...S.recent.filter(v=>v!==q)].slice(0,10)}
       if(x.o){saveOffFood({...x.o},false);return}
@@ -1350,7 +1403,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='food'){const f=foodBy(U.fn),q=$('fqty'),u=$('funit');if(f&&q&&u)q.dataset.g=u.value==='g'?0:unitG(u.value,f)}
@@ -1391,7 +1444,7 @@ async function boot(){
   onAuthStateChanged(auth,u=>{
     if(!u){user=null;cachedUser=null;clearCache();ready=false;unsub.forEach(f=>f());unsub=[];S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}});gateLogin();return}
     if(cachedUser&&cachedUser.uid!==u.uid){cachedUser=null;clearCache();ready=false;S=Object.assign(defMain(),{log:{},workouts:{},wo:{},steps:{},act:{}})}
-    user=u;
+    user=u;touchProfile(true);
     if(pendMain){pendMain=false;saveMain()}
     pendDays.forEach(d=>saveDay(d));pendDays.clear();
     if(!ready)gate(`<div class="muted">Yükleniyor…</div>`);
