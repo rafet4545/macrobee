@@ -368,8 +368,8 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=32; // sw.js içindeki CACHE sürümüyle aynı olmalı
-const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
+const VER=33; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps'];
 
 /* ---------- Yardımcılar ---------- */
 function p2(n){return String(n).padStart(2,'0')}
@@ -455,8 +455,12 @@ function seedProg2(){
     prog[d]=items.length?{off:false,name,items}:{off:true,name:'Off',items:[]}});
   S.moves=moves;S.prog=prog;S.anchor={date:today(),pi:dowOf(today())};S.seeds={...(S.seeds||{}),prog2:true};return true;
 }
+function seedSwap1(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.swap1)||today()!=='2026-12-26')return false;
+  S.swaps={...(S.swaps||{}),'2026-12-26':1};S.seeds={...(S.seeds||{}),swap1:true};return true;
+}
 function seedOnce(){
-  if(seedProg2())return true;
+  const a=seedProg2(),b=seedSwap1();if(a||b)return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
@@ -582,7 +586,7 @@ function vGunluk(){
     return `<div class="meal"><div class="mh"><span class="e">${e}</span><h3>${nm}</h3>${its.length?`<span class="kc">${n0(kc)}</span>`:''}<button class="plus" data-act="add" data-m="${k}" aria-label="${nm} ekle">+</button></div>
     ${its.length?`<div class="mac mhead"><span>Yağ</span><span>Karb</span><span>Prot</span><span>Hedef</span></div>${mac(mt)}`:''}
     ${its.map(([x,i])=>`<div class="it"><div class="nm" data-act="editent" data-i="${i}" style="cursor:pointer">${esc(x.n)}<small class="g">${esc(x.ql||x.g+' g')}</small>${mac(x)}</div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
-  const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=progDay(planFor(U.date).pi),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
+  const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=dayProg(U.date),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
   const pct=g.kcal?n0(t.kcal/g.kcal*100):0;
   return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
   `<div class="week"><div class="days">${days}</div><div class="streak"><b>${logged} 🔥</b>Bu hafta her gün kaydet</div></div>
@@ -869,9 +873,10 @@ function planFor(date){
     d=addD(d,1)}
   return{pi,missed};
 }
+function dayProg(d){const sw=S.swaps&&S.swaps[d];return sw!=null?progDay(sw):progDay(planFor(d).pi)}
 function dayStatus(d){
   const w=S.wo[d];if(w&&w.fin)return'done';
-  const pd=progDay(planFor(d).pi);
+  const pd=dayProg(d);
   if(!isTrain(pd))return'off';
   if(d<today())return S.anchor&&d>=S.anchor.date?'missed':'none';
   if(w&&w.items&&w.items.some(i=>i.doneSets>0))return'partial';
@@ -927,7 +932,7 @@ function vAntrenman(){
   return topMain('Antrenman',U.aTab==='bugun'?calIcon():'')+`<div class="seg">${tabs.map(([k,n])=>`<button class="${U.aTab===k?'on':''}" data-act="aseg" data-t="${k}">${n}</button>`).join('')}</div>`+body();
 }
 function vToday(){
-  const d=U.date,pf=planFor(d),pd=progDay(pf.pi),w=S.wo[d],st=dayStatus(d),dl=deloadOn(d),ld=lastDeload(d),since=ld?diffD(ld,d):null;
+  const d=U.date,pf=planFor(d),pd=dayProg(d),w=S.wo[d],st=dayStatus(d),dl=deloadOn(d),ld=lastDeload(d),since=ld?diffD(ld,d):null;
   let h='';
   if(pf.missed)h+=`<div class="banner">Önceki antrenman kaçırıldı, program 1 gün kaydı.</div>`;
   if(!S.moves.length)return h+`<div class="panel"><div class="muted">Önce Hareketler sekmesinden hareketlerini ekle, sonra Program sekmesinden günlere dağıt.</div></div>`;
@@ -1008,7 +1013,7 @@ function wkSkip(kind){
 }
 function wkCur(w){return w.items.findIndex(i=>i.doneSets<i.sets)}
 function wkStart(d){
-  if(!S.wo[d]||!S.wo[d].items){const pf=planFor(d),pd=progDay(pf.pi);
+  if(!S.wo[d]||!S.wo[d].items){const pf=planFor(d),pd=dayProg(d);
     if(!pd.items.length)return;
     S.wo={...S.wo,[d]:{pi:pf.pi,name:pd.name||'',fin:false,startAt:Date.now(),items:pd.items.map(it=>({...it,n:(moveBy(it.mid)||{}).n||'Hareket',doneSets:0}))}};saveDay(d)}
   U.wkDate=d;U.tm=null;U.wkView=null;U.scr='wk';
