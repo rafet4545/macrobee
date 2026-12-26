@@ -368,7 +368,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=31; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=32; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas'];
 
 /* ---------- Yardımcılar ---------- */
@@ -440,7 +440,23 @@ function softRender(){
 }
 document.addEventListener('focusout',()=>{if(pendingRender){pendingRender=false;setTimeout(softRender,400)}});
 
+const PROG2={0:['Off',[]],
+1:['Üst A · Park',[['Patlayıcı barfiks',5,'r',3,120],['Barfiks',3,'r',5,150],['Şınav',3,'r',12,90],['Dips',3,'r',6,120],['Inverted row (dips barında)',3,'r',10,90],['Barda asılma (dayanabildiğin kadar)',2,'t',45,60]]],
+2:['Bacak + Omuz B · Salon',[['Bulgarian split squat (her bacak)',3,'r',8,120],['Hip thrust',3,'r',10,90],['Lateral raise',4,'r',15,45],['Rear delt fly (makine)',3,'r',15,60],['Reverse curl',3,'r',12,60],["Farmer's carry (40 m)",3,'t',40,90],['EMOM: 12 kettlebell swing',8,'t',60,0]]],
+3:['Karın A · Evde',[['Yerde bacak kaldırma',3,'r',12,60],['Crunch',3,'r',15,60],['Yan plank (30 sn sağ + 30 sn sol)',3,'t',60,45]]],
+4:['Üst B · Park',[['Negatif barfiks (5 sn iniş)',4,'r',4,120],['Chin-up',4,'r',5,120],['Patlayıcı dips',3,'r',5,120],['Pike push-up',3,'r',8,60],['Inverted row (üstte 2 sn bekle)',3,'r',12,60],['EMOM: tek dk 8 elmas şınav, çift dk 12 şınav',10,'t',60,0]]],
+5:['Bacak + Omuz A · Salon',[['Goblet squat',4,'r',6,150],['Romanian deadlift',3,'r',8,120],['Leg press',3,'r',10,90],['Dambıl omuz press',3,'r',8,120],['Lateral raise',4,'r',12,45],['Face pull',3,'r',15,60],['Wrist curl',3,'r',15,60]]],
+6:['Karın B · Evde',[['Hollow hold',3,'t',30,60],['Reverse crunch',3,'r',12,60],['Plank',3,'t',45,60]]]};
+function seedProg2(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.prog2))return false;
+  migrate();const moves=[...S.moves],prog={};
+  Object.entries(PROG2).forEach(([d,[name,list]])=>{const items=list.map(([n,sets,md,v,rs],i)=>{let m=moves.find(x=>x.n.toLocaleLowerCase('tr')===n.toLocaleLowerCase('tr'));if(!m){m={id:uid(),n};moves.push(m)}
+    return {mid:m.id,sets,mode:md==='t'?'time':'reps',reps:md==='t'?10:v,secs:md==='t'?v:60,restSet:rs,restNext:i<list.length-1?120:0}});
+    prog[d]=items.length?{off:false,name,items}:{off:true,name:'Off',items:[]}});
+  S.moves=moves;S.prog=prog;S.anchor={date:today(),pi:dowOf(today())};S.seeds={...(S.seeds||{}),prog2:true};return true;
+}
 function seedOnce(){
+  if(seedProg2())return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
