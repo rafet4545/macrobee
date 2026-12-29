@@ -369,8 +369,8 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=37; // sw.js içindeki CACHE sürümüyle aynı olmalı
-const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal'];
+const VER=38; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
 function p2(n){return String(n).padStart(2,'0')}
@@ -411,7 +411,7 @@ async function loadFirebase(){
   const V='https://www.gstatic.com/firebasejs/12.19.0/';
   const [a,au,fs,cfg]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js'),import('./firebase-config.js')]);
   ({initializeApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}=au);
-  ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs}=fs);
+  ({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs,getDoc,deleteDoc}=fs);
   firebaseConfig=cfg.firebaseConfig;
   if(String(firebaseConfig.apiKey||'').startsWith('BURAYA'))return false;
   const app=initializeApp(firebaseConfig);
@@ -484,11 +484,41 @@ function touchProfile(first){
   const ct=Date.parse(user.metadata&&user.metadata.creationTime||'')||now;
   setDoc(doc(db,'profiles',user.uid),{name:user.displayName||'',email:user.email||'',photo:user.photoURL||'',created:ct,lastSeen:now},{merge:true}).catch(e=>console.error(e));
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){touchProfile(false);if($('fatCv'))fatStart()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){touchProfile(false);stepSync();if($('fatCv'))fatStart()}});
 setInterval(()=>{if(document.visibilityState==='visible')touchProfile(false)},180000);
 const ADMIN_UIDS=['IpWBfCjtu6aFxrs5OTuBUTKk2zi1'];
 function isAdmin(){return !!(user&&ADMIN_UIDS.includes(user.uid))}
 let adminData={status:'idle',items:[]};
+/* ---------- DolphLimit adım bağlantısı ---------- */
+const stepInfo={at:0,checked:0,err:null,busy:false};
+function newTok(){return [...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function stepLink(){if(!user||!db)return;stepInfo.busy=true;render();
+  try{if(S.stepTok){try{await deleteDoc(doc(db,'stepLinks',S.stepTok))}catch(e){}}
+    const t=newTok();await setDoc(doc(db,'stepLinks',t),{uid:user.uid,created:Date.now()});S.stepTok=t;stepInfo.at=0;stepInfo.err=null;saveMain()}
+  catch(e){stepInfo.err=e.code||e.message}
+  stepInfo.busy=false;render();
+}
+async function stepUnlink(){if(!S.stepTok)return;try{await deleteDoc(doc(db,'stepLinks',S.stepTok))}catch(e){}S.stepTok=null;saveMain();render()}
+async function stepSync(){
+  if(!user||!db||!S.stepTok||stepInfo.busy)return;let ch=false;stepInfo.err=null;
+  for(let i=0;i<7;i++){const d=addD(today(),-i);
+    try{const sn=await getDoc(doc(db,'stepIn',S.stepTok,'days',d));if(sn.exists()){const o=sn.data(),v=Math.round(+o.steps||0);if(+o.at>stepInfo.at)stepInfo.at=+o.at;
+      if(v>(+S.steps[d]||0)){S.steps={...S.steps,[d]:v};saveDay(d);ch=true}}}
+    catch(e){stepInfo.err=e.code||e.message;break}}
+  stepInfo.checked=Date.now();if(ch||U.scr==='step')render();
+}
+setInterval(()=>{if(user&&!document.hidden)stepSync()},300000);
+function vStep(){
+  const t=S.stepTok;
+  if(!t)return backTop('DolphLimit Bağlantısı')+`<div class="panel"><div style="font-size:15px;line-height:1.6">DolphLimit telefonun saydığı adımları buraya otomatik gönderir. Adımı her gün elle yazman gerekmez.</div><button class="btn" data-act="steplink" style="margin-top:14px"${stepInfo.busy?' disabled':''}>BAĞLANTI KODU OLUŞTUR</button>${stepInfo.err?`<div class="muted" style="margin-top:8px;color:var(--red)">Hata: ${esc(stepInfo.err)}</div>`:''}</div>`;
+  return backTop('DolphLimit Bağlantısı')+`<div class="panel"><div class="muted" style="font-size:14px">Bağlantı kodu · DolphLimit'e bir kez yapıştır</div>
+  <div style="font-family:monospace;font-size:15px;word-break:break-all;background:#151c2a;border-radius:10px;padding:12px;margin:8px 0">${esc(t)}</div>
+  <button class="btn" data-act="stepcopy" style="margin:0">KODU KOPYALA</button>
+  <div class="muted" style="font-size:14px;margin-top:14px">${stepInfo.at?`Son adım verisi: ${ago(stepInfo.at)}`:stepInfo.checked?'Henüz DolphLimit\'ten adım gelmedi':'Kontrol ediliyor…'}${stepInfo.err?` · Hata: ${esc(stepInfo.err)}`:''}</div>
+  <button class="btn2" data-act="stepsync" style="margin-top:10px">Şimdi yenile</button></div>
+  <div class="panel"><div class="muted" style="font-size:13px;margin-bottom:10px">Kodu yenilersen eski kod çalışmaz, yenisini DolphLimit'e tekrar girmen gerekir.</div>
+  <button class="btn2" data-act="steplink" style="margin:0 0 8px">Kodu yenile</button><button class="btn2" data-act="stepunlink" style="margin:0">Bağlantıyı kaldır</button></div>`;
+}
 async function loadAdmin(){
   adminData={status:'loading',items:[]};render();
   try{const qs=await getDocs(collection(db,'profiles'));const items=[];qs.forEach(d=>items.push({id:d.id,...d.data()}));items.sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));adminData={status:'done',items,at:Date.now()}}
@@ -513,7 +543,7 @@ function vAdmin(){
   }
   return backTop('Admin')+body;
 }
-function onReady(meta){const sd=seedOnce();wkAutoClose();if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
+function onReady(meta){const sd=seedOnce();wkAutoClose();if(!stepInfo.checked)setTimeout(stepSync,1500);if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
 function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
   unsub.forEach(f=>f());unsub=[];
@@ -785,6 +815,7 @@ function vBen(){
   <div class="pills"><div class="pill" data-act="go" data-v="gunluk">🍴<b>${n0(t.kcal)} kcal</b></div><div class="pill" data-act="go" data-v="antrenman">🏋️<b>${wc} idman</b></div><div class="pill" data-act="scr" data-s="olcud" data-k="kilo">⚖️<b>${lw!=null?lw+' kg':'-'}</b></div><div class="pill" data-act="scr" data-s="hedef">🎯<b>${S.settings.kcal}</b></div></div>
   <div class="menu"><button data-act="scr" data-s="olcu"><span class="mi">📏</span><span>Ölçülerim</span>›</button><button data-act="scr" data-s="hedef"><span class="mi">🎯</span><span>Kalori ve Hedeflerim</span>›</button><button data-act="prog"><span class="mi">📅</span><span>Programım</span>›</button></div>
   <div class="menu"><button data-act="logout"><span class="mi">🚪</span><span>Çıkış Yap</span>›</button></div>
+  <div class="menu"><button data-act="scr" data-s="step"><span class="mi">🔗</span><span>DolphLimit bağlantısı${S.stepTok?' · bağlı':''}</span>›</button></div>
   ${isAdmin()?`<div class="menu"><button data-act="admin"><span class="mi">🛡️</span><span>Admin</span>›</button></div>`:''}
   <div class="muted" style="text-align:center;margin:26px 16px;font-size:13px;line-height:1.7">Macrobee · Sürüm ${VER}<br>Made by Rafet Emre Türkoğlu</div>`;
 }
@@ -1479,6 +1510,10 @@ function actInner(a,el){
     case 'wkview':{const w=S.wo[U.wkDate];if(!w)return;U.wkView=i<0?null:i;render();return}
     case 'skiprest':U.tm=null;render();return;
     case 'wkexit':goBack();return;
+    case 'steplink':if(S.stepTok&&!confirm('Eski kod çalışmayacak. Yeni kod oluşturulsun mu?'))return;stepLink();return;
+    case 'stepunlink':if(!confirm('DolphLimit bağlantısı kaldırılsın mı?'))return;stepUnlink();return;
+    case 'stepcopy':navigator.clipboard&&navigator.clipboard.writeText(S.stepTok).then(()=>toast('Kod kopyalandı')).catch(()=>{});return;
+    case 'stepsync':stepSync();return;
     case 'wkfinish':{const w=S.wo[U.wkDate];if(!w)return;if(w.items.some(x=>doneReal(x)>0)){w.fin=true;w.finAt=w.lastAt||Date.now()}else{const o={...S.wo};delete o[U.wkDate];S.wo=o;U.scr=null}U.tm=null;saveDay(U.wkDate);render();return}
     case 'mbak':backupMedia(el);return;
     case 'rmdl':S.deloads=S.deloads.filter(s=>s!==d.d);saveMain();top=false;break;
@@ -1527,7 +1562,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin,step:vStep}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='food'){const f=foodBy(U.fn),q=$('fqty'),u=$('funit');if(f&&q&&u)q.dataset.g=u.value==='g'?0:unitG(u.value,f)}

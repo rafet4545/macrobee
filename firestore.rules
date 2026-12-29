@@ -11,5 +11,21 @@ service cloud.firestore {
       allow read: if request.auth != null
         && (request.auth.uid == uid || request.auth.uid == 'IpWBfCjtu6aFxrs5OTuBUTKk2zi1');
     }
+    match /stepLinks/{tok} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && tok.size() >= 32;
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /stepIn/{tok}/days/{day} {
+      allow create, update: if exists(/databases/$(database)/documents/stepLinks/$(tok))
+        && day.size() == 10
+        && request.resource.data.keys().hasOnly(['steps', 'at'])
+        && request.resource.data.steps is int
+        && request.resource.data.steps >= 0
+        && request.resource.data.steps <= 200000;
+      allow read: if request.auth != null
+        && get(/databases/$(database)/documents/stepLinks/$(tok)).data.uid == request.auth.uid;
+    }
   }
 }
