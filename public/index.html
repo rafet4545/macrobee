@@ -172,7 +172,7 @@ label.chip{cursor:pointer;display:inline-block}
 </nav>
 
 <script type="module">
-let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs,firebaseConfig;
+let initializeApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,setDoc,onSnapshot,collection,writeBatch,getDocs,getDoc,deleteDoc,firebaseConfig;
 
 /* ---------- Sabitler ---------- */
 const DEF_FOODS=[
@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=39; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=40; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -1604,7 +1604,7 @@ else{
 }
 async function boot(){
   let ok=false;
-  try{ok=await loadFirebase()}catch(e){if(!ready)gate(`<div class="err">Bağlantı kurulamadı. İnterneti kontrol et.</div>`);return}
+  try{ok=await loadFirebase()}catch(e){console.error(e);if(!ready)gate(`<div class="err">Bağlantı kurulamadı. İnterneti kontrol et.</div>`);else setTimeout(()=>toast('Sunucuya bağlanılamadı, kayıtlar telefonda bekliyor'),1500);return}
   if(!ok){gate(`<div class="err">firebase-config.js dosyası henüz doldurulmadı.</div>`);return}
   getRedirectResult(auth).catch(e=>{loginErr='Giriş yapılamadı: '+e.code});
   onAuthStateChanged(auth,u=>{
