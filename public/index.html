@@ -126,7 +126,7 @@ body.full #upd,body.gate #upd{display:none}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px}
 .pgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.pgrid input,.pgrid select{width:100%}
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid #586176}.dots i.on{background:var(--acc);border-color:var(--acc)}
-.dots i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:700;color:#8d96a8}.dots i.on{color:#06301a}.dots i.cur{border-color:var(--yel);color:var(--yel);animation:curp 1.3s ease-in-out infinite}@keyframes curp{50%{box-shadow:0 0 0 6px rgba(242,226,27,.18)}}.curbox{border:1.5px solid var(--yel);border-radius:12px;padding:10px 12px;margin-top:12px}.curbox>b{color:var(--yel);font-size:15px}@media (prefers-reduced-motion:reduce){.dots i.cur{animation:none}}
+.dots i{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:700;color:#8d96a8}.dots i.on{color:#06301a}.dots i.cur{border-color:var(--yel);color:var(--yel);animation:curp 1.3s ease-in-out infinite}@keyframes curp{50%{box-shadow:0 0 0 6px rgba(242,226,27,.18)}}.lastbox{background:#151c2a;border-radius:12px;padding:10px 12px;margin-top:8px}.lastbox b{font-size:14px;color:#9fb3d1}.lastbox div{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:16px}.curbox{border:1.5px solid var(--yel);border-radius:12px;padding:10px 12px;margin-top:12px}.curbox>b{color:var(--yel);font-size:15px}@media (prefers-reduced-motion:reduce){.dots i.cur{animation:none}}
 .dots i.sk{background:repeating-linear-gradient(45deg,#586176 0 3px,transparent 3px 6px)}
 .skips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.skips button{background:var(--card);border-radius:12px;padding:13px 6px;font-weight:600;color:var(--muted)}
 .timer{text-align:center;margin:14px 0 0;padding:14px;border-radius:14px;background:#0f1a2b}.timer.set{background:#123222}.timer .tv{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 8px}
@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=40; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=41; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -1134,7 +1134,7 @@ function vWk(){
     <label class="btn2" style="max-width:320px;text-align:center">📷 ${formDays.has(d)?'Fotoğraf ekle':'Form fotoğrafı ekle'}<input type="file" accept="image/*" multiple class="formIn" data-d="${d}" hidden></label>
     <button class="btn" data-act="wkexit" style="max-width:320px">BİTİR</button>${done?'<button class="muted" data-act="wkundo">↶ Geri al</button>':''}</div>`;
   const tm=U.tm,vi=(U.wkView!=null&&U.wkView>=0&&U.wkView<w.items.length)?U.wkView:ci,it=w.items[vi],mv=moveBy(it.mid),isCur=vi===ci,left=it.sets-it.doneSets;
-  const lg=it.log||[],lgR=lg.filter(x=>!x.skip),prevA=lastLog(it.mid,d),prev=prevA&&prevA.filter(x=>!x.skip);
+  const lg=it.log||[],lgR=lg.filter(x=>!x.skip),prevE=lastEntry(it.mid,d,it.n),prevA=prevE&&prevE.log,prev=prevA&&prevA.filter(x=>!x.skip);
   const timer=tm&&isCur?`<div class="timer ${tm.kind==='set'?'set':''}"><div class="muted">${tm.kind==='set'?'Set süresi':tm.kind==='restNext'?'Sonraki harekete dinlenme':'Set arası dinlenme'}</div><div class="tv" id="tv">${fmtSec((tm.end-Date.now())/1000)}</div>${tm.kind==='set'?'<button class="btn" data-act="wkstop" style="margin-top:12px">■ BIRAKTIM</button>':'<button class="chip" data-act="skiprest">Dinlenmeyi atla</button>'}</div>`:'';
   const sj=it.doneSets,ps=prevA&&prevA[sj]&&!prevA[sj].skip?prevA[sj]:null,dr=U.wkDraft&&U.wkDraft.d===d&&U.wkDraft.i===vi&&U.wkDraft.j===sj?U.wkDraft:null;
   const kgDef=dr&&dr.kg!=null?dr.kg:ps&&ps.kg!=null?ps.kg:lgR.length&&lgR[lgR.length-1].kg!=null?lgR[lgR.length-1].kg:(prev&&prev.length&&prev[prev.length-1].kg!=null?prev[prev.length-1].kg:'');
@@ -1143,7 +1143,7 @@ function vWk(){
    ${ps?`<div class="muted" style="margin-top:6px;font-size:14px">Geçen sefer ${sj+1}. set: ${ps.kg!=null&&ps.kg!==''?ps.kg+' kg × ':''}${ps.reps!=null?ps.reps:ps.sec!=null?fmtSec(ps.sec):'✓'}</div>`:''}</div>`:'';
   const btn=!isCur?`<button class="btn" data-act="wkview" data-i="-1">ŞU ANKİ HAREKETE DÖN</button>`:tm&&tm.kind==='set'?'':it.mode==='time'?`<button class="btn" data-act="wkgo">▶ SETİ BAŞLAT (${fmtSec(it.secs)})</button>`:`<button class="btn" data-act="wkset">✓ SETİ TAMAMLADIM</button>`;
   const fmtL=x=>`${x.kg!=null&&x.kg!==''?x.kg+' kg × ':''}${x.reps!=null?x.reps:x.sec!=null?fmtSec(x.sec):'✓'}`;
-  const hist=lg.length?`<div class="hist">${lg.map((x,j)=>x.skip?`<div class="hrow muted"><span>${j+1}. set</span><span>atlandı</span></div>`:`<div class="hrow"><span class="muted">${j+1}. set</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="kg" type="text" inputmode="decimal" placeholder="kg" value="${x.kg??''}">${it.mode==='time'?`<span class="muted">kg</span><b style="text-align:center">${x.sec!=null?fmtSec(x.sec):fmtSec(it.secs)}</b>`:`<span class="muted">kg ×</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="reps" type="number" inputmode="numeric" placeholder="tekrar" value="${x.reps??''}">`}</div>`).join('')}</div>`:'';
+  const hist=lg.length?`<div class="hist">${lg.map((x,j)=>x.skip?`<div class="hrow muted"><span>${j+1}. set</span><span>atlandı</span></div>`:`<div class="hrow"><span class="muted">${j+1}. set${better(x,prevA&&prevA[j])?' <b style="color:var(--green,#2ecc71)">▲</b>':''}</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="kg" type="text" inputmode="decimal" placeholder="kg" value="${x.kg??''}">${it.mode==='time'?`<span class="muted">kg</span><b style="text-align:center">${x.sec!=null?fmtSec(x.sec):fmtSec(it.secs)}</b>`:`<span class="muted">kg ×</span><input class="lg" data-i="${vi}" data-j="${j}" data-f="reps" type="number" inputmode="numeric" placeholder="tekrar" value="${x.reps??''}">`}</div>`).join('')}</div>`:'';
   const nav=`<div class="wknav"><button data-act="wkview" data-i="${vi-1}" ${vi>0?'':'disabled'} aria-label="Önceki hareket">◀</button><span>Hareket ${vi+1}/${w.items.length}${isCur?'':' · ön izleme'}</span><button data-act="wkview" data-i="${vi+1}" ${vi<w.items.length-1?'':'disabled'} aria-label="Sonraki hareket">▶</button></div>`;
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${esc(w.name||'Antrenman')}</h1><span class="muted" style="text-align:right;line-height:1.3">${w.startAt?`⏱ <span id="wkel">${elTxt(Date.now()-w.startAt)}</span><br>`:''}${real}/${total} set</span></div>
   <div class="bar" style="margin:0;border-radius:0;height:6px"><div style="width:${total?done/total*100:0}%"></div></div>
@@ -1151,15 +1151,17 @@ function vWk(){
   <div class="panel wkc${isCur?'':' prevw'}" id="wkcard">${nav}${mv&&mv.media?mediaEl('move:'+mv.id,'big'):''}
    <h2>${esc(it.n)}</h2>
    <div class="setline">${it.doneSets>=it.sets?(doneReal(it)>=it.sets?'Tamamlandı ✓':`${doneReal(it)}/${it.sets} set yapıldı`):`Set ${it.doneSets+1}/${it.sets}`} · ${it.mode==='time'?fmtSec(it.secs):it.reps+' tekrar'}</div>
-   ${prev?`<div class="muted" style="margin-top:4px">Geçen sefer: ${prev.map(fmtL).join(', ')}</div>`:''}
+   ${prevE?`<div class="lastbox"><b>Geçen sefer · ${fmtShort(prevE.d)} ${DAYL[dowOf(prevE.d)]}</b><div>${prevA.map((x,j)=>`<span>${j+1}. set ${x.skip?'atlandı':fmtL(x)}</span>`).join('')}</div></div>`:''}
    <div class="dots">${Array.from({length:it.sets},(_,j)=>`<i class="${j<it.doneSets?(lg[j]&&lg[j].skip?'sk':'on'):isCur&&j===it.doneSets?'cur':''}">${j+1}</i>`).join('')}</div>
    <div class="bar" style="grid-column:auto"><div style="width:${it.doneSets/it.sets*100}%"></div></div>
    <div class="muted" style="margin-top:6px">${Math.max(0,left)} set kaldı</div>
    ${hist}${timer}${inputs}<div style="margin-top:14px">${btn}</div>
    ${isCur?`<div class="skips"><button data-act="wkskip">Seti atla ⏭</button><button data-act="wkskipm">Hareketi atla ⏭</button></div><button class="btn2" data-act="wkundo" style="margin-top:10px"${done?'':' disabled'}>↶ Geri al</button>`:''}</div>`;
 }
-function lastLog(mid,d){const ks=Object.keys(S.wo).filter(k=>k<d).sort().reverse();
-  for(const k of ks){const w=S.wo[k];const it=w&&w.items&&w.items.find(x=>x.mid===mid&&x.log&&x.log.some(y=>!y.skip));if(it)return it.log}return null}
+function lastEntry(mid,d,n){const ks=Object.keys(S.wo).filter(k=>k<d).sort().reverse(),nn=(n||'').toLocaleLowerCase('tr');
+  for(const k of ks){const w=S.wo[k];const it=w&&w.items&&w.items.find(x=>(x.mid===mid||(nn&&(x.n||'').toLocaleLowerCase('tr')===nn))&&x.log&&x.log.some(y=>!y.skip));if(it)return{d:k,log:it.log}}return null}
+function lastLog(mid,d,n){const e=lastEntry(mid,d,n);return e?e.log:null}
+function better(x,p){if(!x||!p||x.skip||p.skip)return false;const k=numIn(x.kg)||0,pk=numIn(p.kg)||0;if(k!==pk)return k>pk;if(x.reps!=null&&p.reps!=null)return +x.reps>+p.reps;if(x.sec!=null&&p.sec!=null)return x.sec>p.sec;return false}
 let tick=null,audioCtx=null,lastBeep=-1,wakeLock=null;
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 function beep(f,ms){try{unlockAudio();const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+ms/1000);o.start(t);o.stop(t+ms/1000)}catch(e){}}
