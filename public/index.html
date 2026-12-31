@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=43; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=44; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -468,8 +468,12 @@ function seedRapor1(){
   if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.rapor1))return false;
   S.settings={...S.settings,kcal:2300,protein:174,carb:255,fat:64,normSteps:8000};S.fatGoal={kg:7,start:today()};S.seeds={...(S.seeds||{}),rapor1:true};return true;
 }
+function seedOlcu1(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.olcu1))return false;
+  S.weights={...(S.weights||{}),'2026-12-31':94};S.meas={...(S.meas||{}),yag:{...((S.meas||{}).yag||{}),'2026-12-31':21.2}};S.seeds={...(S.seeds||{}),olcu1:true};return true;
+}
 function seedOnce(){
-  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1();if(a||b||c||e)return true;
+  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1(),f=seedOlcu1();if(a||b||c||e||f)return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
@@ -838,7 +842,7 @@ function lineChart(pts,lbl){
 function backTop(t){return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${t}</h1></div>`}
 /* Ölçüler: [anahtar, ad, birim, nasıl ölçülür]. Kilo S.weights'te, diğerleri S.meas[anahtar][tarih] */
 const MEAS=[
-  ['Genel',[['kilo','Kilo','kg','Sabah aç karnına, tuvaletten sonra tartıl.'],['boy','Boy','cm','Ayakkabısız, sırtın ve topukların duvara değsin.']]],
+  ['Genel',[['kilo','Kilo','kg','Sabah aç karnına, tuvaletten sonra tartıl.'],['boy','Boy','cm','Ayakkabısız, sırtın ve topukların duvara değsin.'],['yag','Yağ oranı','%','Her seferinde aynı yöntemle ve aynı saatte ölç.']]],
   ['Üst vücut',[['boyun','Boyun','cm','Gırtlağın hemen altından, boynun gevşekken.'],['omuz','Omuz','cm','Kollar yanda, omuzların en geniş yerinden çepeçevre.'],['gogus','Göğüs','cm','Meme ucu hizasından, normal nefes verince.'],['bel','Bel','cm','Göbek deliği hizasından, normal nefes verince. Karnını içine çekme.'],['kalca','Kalça','cm','Ayaklar bitişik, kalçanın en geniş yerinden.']]],
   ['Kollar',[['ukolR','Sağ üst kol','cm','Kol bükülü ve sıkılı, pazının en kalın yerinden.'],['ukolL','Sol üst kol','cm','Kol bükülü ve sıkılı, pazının en kalın yerinden.'],['okolR','Sağ ön kol','cm','Kol düz, dirseğin altındaki en kalın yerden.'],['okolL','Sol ön kol','cm','Kol düz, dirseğin altındaki en kalın yerden.'],['bilekR','Sağ bilek','cm','El bileği kemiğinin hemen üstünden.'],['bilekL','Sol bilek','cm','El bileği kemiğinin hemen üstünden.']]],
   ['Bacaklar',[['ubacakR','Sağ üst bacak','cm','Ayakta, kalçanın altındaki en kalın yerden.'],['ubacakL','Sol üst bacak','cm','Ayakta, kalçanın altındaki en kalın yerden.'],['baldirR','Sağ baldır','cm','Ayakta, baldırın en kalın yerinden.'],['baldirL','Sol baldır','cm','Ayakta, baldırın en kalın yerinden.']]]];
