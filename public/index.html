@@ -119,7 +119,7 @@ body.full #upd,body.gate #upd{display:none}
 .ch{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
 .cd{position:relative;aspect-ratio:1;border-radius:8px;background:var(--card2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:13px;overflow:hidden;cursor:pointer}
 .cd .media{position:absolute;inset:0;border-radius:0}.cd span{position:relative;z-index:1;text-shadow:0 1px 3px #000}
-.cd.done{box-shadow:inset 0 0 0 2px var(--acc)}.cd.missed{box-shadow:inset 0 0 0 2px var(--red)}.cd.plan{box-shadow:inset 0 0 0 1px #8d96a8}.cd.partial{box-shadow:inset 0 0 0 2px var(--warn)}.cd.off{opacity:.6}.cd.skip,.cd.post{box-shadow:inset 0 0 0 1px #8d96a8;opacity:.6}.cd.dim{opacity:.3}.cd.today span{color:var(--yel);font-weight:700}
+.cd.done{box-shadow:inset 0 0 0 2px var(--acc)}.cd.missed{box-shadow:inset 0 0 0 2px var(--red)}.cd.plan{box-shadow:inset 0 0 0 1px #8d96a8}.cd.partial{box-shadow:inset 0 0 0 2px var(--warn)}.cd.off{opacity:.6}.cd .rec{position:absolute;top:4px;right:4px;width:7px;height:7px;z-index:2;border-radius:3px;background:#5ab0ff}.cd.skip,.cd.post{box-shadow:inset 0 0 0 1px #8d96a8;opacity:.6}.cd.dim{opacity:.3}.cd.today span{color:var(--yel);font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 14px;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legend i.done{border:2px solid var(--acc)}.legend i.missed{border:2px solid var(--red)}.legend i.plan{border:1px solid #8d96a8}.legend i.partial{border:2px solid var(--warn)}
 .pitem{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=44; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=45; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -472,8 +472,13 @@ function seedOlcu1(){
   if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.olcu1))return false;
   S.weights={...(S.weights||{}),'2026-12-31':94};S.meas={...(S.meas||{}),yag:{...((S.meas||{}).yag||{}),'2026-12-31':21.2}};S.seeds={...(S.seeds||{}),olcu1:true};return true;
 }
+function seedFatPast(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.fatpast1)||!S.fatGoal)return false;
+  const ds=Object.keys(S.log||{}).filter(d=>d<today()&&tot(dayItems(d)).kcal>=1800).sort();
+  S.fatGoal={...S.fatGoal,start:ds[0]||S.fatGoal.start,minEat:1800};S.seeds={...(S.seeds||{}),fatpast1:true};return true;
+}
 function seedOnce(){
-  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1(),f=seedOlcu1();if(a||b||c||e||f)return true;
+  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1(),f=seedOlcu1(),h=seedFatPast();if(a||b||c||e||f||h)return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
@@ -770,22 +775,24 @@ const FAT_KCAL=7700,FAT_PATH='M58 6C86 4 104 22 106 52C109 84 98 104 104 132C110
 function trN(x){return String(x).replace('.',',')}
 function fatStats(){
   const G=S.fatGoal;if(!G)return null;let def=0,n=0;
-  for(let d=G.start;d<today();d=addD(d,1)){const e=tot(dayItems(d)).kcal;if(e>0){const b=burn(d);if(b){def+=b.total-e;n++}}}
+  const mn=+G.minEat||0;
+  for(let d=G.start;d<today();d=addD(d,1)){const e=tot(dayItems(d)).kcal;if(e>0&&e>=mn){const b=burn(d);if(b){def+=b.total-e;n++}}}
   const need=G.kg*FAT_KCAL,done=Math.max(0,def),pct=Math.min(1,done/need),rem=Math.max(0,need-done),avg=n?def/n:0;
-  return{def,n,need,done,pct,rem,avg,days:avg>0?Math.ceil(rem/avg):null};
+  const te=tot(dayItems(today())).kcal,tb=te>0?burn(today()):null,tdef=tb?tb.total-te:0;
+  return{def,n,need,done,pct,rem,avg,days:avg>0?Math.ceil(rem/avg):null,tdef,tpct:Math.max(0,Math.min(1-pct,tdef/need))};
 }
 function fatHTML(){
   const G=S.fatGoal;
-  if(!G||U.fatEdit)return `<div class="panel"><h3>Yağ Yakma Hedefi</h3><div class="muted" style="font-size:14px;margin-bottom:10px">Kaç kilo yağ yakmak istiyorsun? 1 kg yağ yaklaşık ${FAT_KCAL.toLocaleString('tr')} kcal.</div><div class="rw" style="padding:0;gap:8px"><input id="fatKg" type="text" inputmode="decimal" placeholder="5" value="${G?trN(G.kg):''}" style="flex:1"><span class="muted">kg</span><button class="chip" data-act="fatset">${G?'Kaydet':'Başlat'}</button></div>${G?'<div class="muted" style="font-size:13px;margin-top:8px">Kaydedince sayaç bugünden yeniden başlar.</div>':''}</div>`;
+  if(!G||U.fatEdit)return `<div class="panel"><h3>Yağ Yakma Hedefi</h3><div class="muted" style="font-size:14px;margin-bottom:10px">Kaç kilo yağ yakmak istiyorsun? 1 kg yağ yaklaşık ${FAT_KCAL.toLocaleString('tr')} kcal.</div><div class="rw" style="padding:0;gap:8px"><input id="fatKg" type="text" inputmode="decimal" placeholder="5" value="${G?trN(G.kg):''}" style="flex:1"><span class="muted">kg</span><button class="chip" data-act="fatset">${G?'Kaydet':'Başlat'}</button></div>${G?'<div class="muted" style="font-size:13px;margin-top:8px">Başlangıç tarihi ve geçmiş günler korunur.</div>':''}</div>`;
   const st=fatStats();
   const body=!profileOk()?`<div class="muted" style="font-size:14px">Yakılan kaloriyi hesaplamak için boy, yaş, cinsiyet ve kilonu gir.</div>`:
    `<div style="font-size:30px;font-weight:700">%${n0(st.pct*100)}</div><div class="muted" style="font-size:14px">${trN(r1(st.done/FAT_KCAL))} kg yağ yakıldı</div>
-   <div class="bar" style="margin:10px 0"><div style="width:${st.pct*100}%;background:var(--warn)"></div></div>
+   <div class="bar" style="margin:10px 0;display:flex"><div style="width:${st.pct*100}%;background:var(--warn)"></div><div style="width:${st.tpct*100}%;background:var(--warn);opacity:.4"></div></div>
    <div style="font-size:15px">${st.rem>0?`${trN(G.kg)} kg için <b>${n0(st.rem).toLocaleString('tr')} kcal</b> kaldı`:'Hedefe ulaştın 🎉'}</div>
-   <div class="muted" style="font-size:13px;margin-top:4px">${st.n?`Ortalama ${st.avg>=0?'açık':'fazla'} ${n0(Math.abs(st.avg))} kcal/gün${st.days?` · ~${st.days} gün`:''}`:'Gün bitince açığın buraya eklenir'}</div>`;
+   <div class="muted" style="font-size:13px;margin-top:4px">${st.n?`Ortalama ${st.avg>=0?'açık':'fazla'} ${n0(Math.abs(st.avg))} kcal/gün${st.days?` · ~${st.days} gün`:''}`:'Gün bitince açığın buraya eklenir'}</div>${st.tdef?`<div style="font-size:13px;margin-top:4px;color:${st.tdef>0?'var(--acc)':'var(--red)'}">Bugün şu ana kadar: ${n0(Math.abs(st.tdef))} kcal ${st.tdef>0?'açık':'fazla'} (gece eklenecek)</div>`:''}`;
   return `<div class="panel"><div class="rw" style="padding:0"><h3 style="margin:0">Yağ Yakma Hedefi</h3><button class="chip" data-act="fatedit">Değiştir</button></div>
   <div style="display:flex;gap:16px;align-items:center;margin-top:10px"><canvas id="fatCv" data-act="fatperm" data-f="${st?1-st.pct:1}" data-kg="${trN(r1(G.kg-(st?st.done/FAT_KCAL:0)))}" style="width:120px;height:190px;flex:none"></canvas><div style="flex:1;min-width:0">${body}</div></div>
-  <div class="muted" style="font-size:12px;margin-top:10px">Toplam açık ${st?n0(st.def).toLocaleString('tr'):0} kcal · 1 kg yağ ≈ ${FAT_KCAL.toLocaleString('tr')} kcal · Başlangıç ${fmtShort(G.start)}</div></div>`;
+  <div class="muted" style="font-size:12px;margin-top:10px">Toplam açık ${st?n0(st.def).toLocaleString('tr'):0} kcal · 1 kg yağ ≈ ${FAT_KCAL.toLocaleString('tr')} kcal · Başlangıç ${fmtShort(G.start)}${G.minEat?` · ${G.minEat} kcal altı günler sayılmıyor`:''}</div></div>`;
 }
 const FG={x:0,y:1,on:false};let fatRaf=0,fatPts=null,fatSt={th:Math.PI/2,w:0,ph:0,last:0,key:'',t:0};
 const fatReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1097,10 +1104,10 @@ function vCal(){
   const m=U.calM||today().slice(0,7),[y,mo]=m.split('-').map(Number),first=m+'-01',start=weekStart(first);
   const last=iso(new Date(y,mo,0));let cells='';
   for(let d=start;d<=last||dowOf(d)!==0;d=addD(d,1)){const st=dayStatus(d),inM=d.slice(0,7)===m;
-    cells+=`<div class="cd ${st}${inM?'':' dim'}${d===today()?' today':''}" data-act="calday" data-d="${d}">${formDays.has(d)?mediaEl(formKeys(d)[0],''):''}${formKeys(d).length>1?`<b class="fcnt">${formKeys(d).length}</b>`:''}<span>${dOf(d).getDate()}</span></div>`}
+    cells+=`<div class="cd ${st}${inM?'':' dim'}${d===today()?' today':''}" data-act="calday" data-d="${d}">${formDays.has(d)?mediaEl(formKeys(d)[0],''):''}${formKeys(d).length>1?`<b class="fcnt">${formKeys(d).length}</b>`:''}<span>${dOf(d).getDate()}</span>${dayItems(d).length||S.steps[d]||(S.weights||{})[d]?'<i class="rec"></i>':''}</div>`}
   return `<div class="wk"><button data-act="calm" data-d="-1" aria-label="Önceki ay">◀</button><span>${AY[mo-1]} ${y}</span><button data-act="calm" data-d="1" aria-label="Sonraki ay">▶</button></div>
   <div class="cal">${DAYS.map(x=>`<div class="ch">${x}</div>`).join('')}${cells}</div>
-  <div class="legend"><span><i class="done"></i>Yapıldı</span><span><i class="missed"></i>Kaçırıldı</span><span><i class="plan"></i>Plan</span><span><i class="partial"></i>Yarım</span><span><i class="plan" style="opacity:.6"></i>Atlandı</span></div>
+  <div class="legend"><span><i class="done"></i>Yapıldı</span><span><i class="missed"></i>Kaçırıldı</span><span><i class="plan"></i>Plan</span><span><i class="partial"></i>Yarım</span><span><i class="plan" style="opacity:.6"></i>Atlandı</span><span><b style="display:inline-block;width:6px;height:6px;border-radius:3px;background:#5ab0ff;margin-right:6px;vertical-align:middle"></b>Kayıt var</span></div>
   <div class="panel"><button class="btn2" data-act="scr" data-s="cmp">Form fotoğraflarını karşılaştır</button></div>`;
 }
 function vFday(){
@@ -1509,7 +1516,7 @@ function actInner(a,el){
     case 'dayskip':S.skips={...(S.skips||{}),[d.d]:1};saveMain();top=false;break;
     case 'daypost':if(!confirm('Bugünün antrenmanı yarına kayacak, sonraki günler de bir gün kayacak. Ertelensin mi?'))return;S.posts=[...(S.posts||[]).filter(x=>x!==d.d),d.d];saveMain();top=false;break;
     case 'dayundo':{const sk={...(S.skips||{})};delete sk[d.d];S.skips=sk;S.posts=(S.posts||[]).filter(x=>x!==d.d);saveMain();top=false;break}
-    case 'fatset':{const kg=numIn(($('fatKg')||{}).value);if(!(kg>0))return;S.fatGoal={kg,start:today()};U.fatEdit=false;saveMain();top=false;break}
+    case 'fatset':{const kg=numIn(($('fatKg')||{}).value);if(!(kg>0))return;S.fatGoal={kg,start:S.fatGoal&&S.fatGoal.start||today(),minEat:S.fatGoal&&S.fatGoal.minEat||1800};U.fatEdit=false;saveMain();top=false;break}
     case 'fatedit':U.fatEdit=true;top=false;break;
     case 'fatperm':fatAskPerm();return;
     case 'markdeload':{const ws=weekStart(U.date);if(!S.deloads.includes(ws))S.deloads.push(ws);saveMain();top=false;break}
