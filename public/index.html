@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=48; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=49; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -1107,7 +1107,7 @@ function balanceHTML(d,eaten){
   <div style="border-top:1px solid var(--line);margin:8px 0 4px"></div>
   <div class="rw"><span style="font-size:17px">🔥 Yakılan</span><b style="font-size:19px">${n0(b.total)} kcal</b></div>
   ${rl('Bazal metabolizma','' +b.bmr,'dinlenirken')}${rl('Günlük yaşam',b.life,'×1,2')}${rl('Adım',b.steps,b.stepN?`${b.stepN.toLocaleString('tr')} adım · ${trN(r1(b.km))} km`:'')}${rl('Antrenman',b.wk,w&&w.items?`${w.items.reduce((a,i)=>a+doneReal(i),0)}/${w.items.reduce((a,i)=>a+i.sets,0)} set`:'')}${b.act?rl('Aktivite',b.act,''):''}
-  <div class="bal ${deficit?'neg':'pos'}">${n0(Math.abs(diff))} kcal ${deficit?'açık':'fazla'}</div></div>`;
+  ${eaten>0?`<div class="bal ${deficit?'neg':'pos'}">${n0(Math.abs(diff))} kcal ${deficit?'açık':'fazla'}</div>`:`<div class="muted" style="text-align:center;font-size:16px;padding:14px 0 4px">Kayıt yok · bu gün sayılmıyor</div>`}</div>`;
 }
 function vAct(){
   const d=U.date,list=S.act[d]||[],kg=curWeight(d);
