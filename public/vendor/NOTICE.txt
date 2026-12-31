@@ -1,0 +1,2 @@
+body.bin: MakeHuman base mesh hm08 with male/muscle targets, released CC0 by Data Collection AB (makehumancommunity.org).
+three.module.min.js, MarchingCubes.js: three.js, MIT (THREE-LICENSE.txt).

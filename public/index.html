@@ -119,7 +119,7 @@ body.full #upd,body.gate #upd{display:none}
 .ch{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
 .cd{position:relative;aspect-ratio:1;border-radius:8px;background:var(--card2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:13px;overflow:hidden;cursor:pointer}
 .cd .media{position:absolute;inset:0;border-radius:0}.cd span{position:relative;z-index:1;text-shadow:0 1px 3px #000}
-.cd.done{box-shadow:inset 0 0 0 2px var(--acc)}.cd.missed{box-shadow:inset 0 0 0 2px var(--red)}.cd.plan{box-shadow:inset 0 0 0 1px #8d96a8}.cd.partial{box-shadow:inset 0 0 0 2px var(--warn)}.cd.off{opacity:.6}.cd .rec{position:absolute;top:4px;right:4px;width:7px;height:7px;z-index:2;border-radius:3px;background:#5ab0ff}.cd.skip,.cd.post{box-shadow:inset 0 0 0 1px #8d96a8;opacity:.6}.cd.dim{opacity:.3}.cd.today span{color:var(--yel);font-weight:700}
+.cd.done{box-shadow:inset 0 0 0 2px var(--acc)}.cd.missed{box-shadow:inset 0 0 0 2px var(--red)}.cd.plan{box-shadow:inset 0 0 0 1px #8d96a8}.cd.partial{box-shadow:inset 0 0 0 2px var(--warn)}.cd.off{opacity:.6}.cd .rec{position:absolute;top:4px;right:4px;width:7px;height:7px;z-index:2;border-radius:3px;background:#5ab0ff}.cd.skip,.cd.post{box-shadow:inset 0 0 0 1px #8d96a8;opacity:.6}.cd.dim{opacity:.3}.cd.fon{box-shadow:inset 0 0 0 2px var(--acc)}.cd.fsel{background:#2d3a52}.cd .fk{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:11px;color:var(--acc);font-weight:600}.cd.today span{color:var(--yel);font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 14px;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legend i.done{border:2px solid var(--acc)}.legend i.missed{border:2px solid var(--red)}.legend i.plan{border:1px solid #8d96a8}.legend i.partial{border:2px solid var(--warn)}
 .pitem{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=46; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=48; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -627,6 +627,16 @@ function avatar(big){const s=big?'style="width:66px;height:66px;font-size:28px"'
 
 function topMain(title,right){return `<div class="top">${avatar()}<h1>${title}</h1>${right||''}</div>`}
 function calIcon(){return `<label class="ic" aria-label="Tarih seç">📅<input type="date" id="dateSel" value="${U.date}"></label>`}
+function fcalIcon(){return `<button class="ic" data-act="scr" data-s="fcal" aria-label="Beslenme takvimi">📅</button>`}
+function vFcal(){
+  const m=U.fcalM||U.date.slice(0,7),[y,mo]=m.split('-').map(Number),first=m+'-01',start=weekStart(first),last=iso(new Date(y,mo,0)),gk=+S.settings.kcal||0;let cells='',nd=0;
+  for(let d=start;d<=last||dowOf(d)!==0;d=addD(d,1)){const inM=d.slice(0,7)===m,k=tot(dayItems(d)).kcal,on=k>0;if(on&&inM)nd++;
+    cells+=`<div class="cd${on?' fon':''}${inM?'':' dim'}${d===today()?' today':''}${d===U.date?' fsel':''}" data-act="fcalday" data-d="${d}">${on?'<i class="rec"></i>':''}${on?`<b class="fk">${n0(k)}</b>`:''}<span>${dOf(d).getDate()}</span></div>`}
+  return backTop('Beslenme Takvimi')+`<div class="wk"><button data-act="fcalm" data-d="-1" aria-label="Önceki ay">◀</button><span>${AY[mo-1]} ${y}</span><button data-act="fcalm" data-d="1" aria-label="Sonraki ay">▶</button></div>
+  <div class="cal">${DAYS.map(x=>`<div class="ch">${x}</div>`).join('')}${cells}</div>
+  <div class="legend"><span><i class="done"></i>Besin kaydı var</span><span class="muted">Sayı: o günün kalorisi</span></div>
+  <div class="panel muted" style="font-size:14px">Bu ay ${nd} gün kayıt girdin. Bir güne dokunursan o günün günlüğü açılır.</div>`;
+}
 
 /* ---------- Günlük ---------- */
 function vGunluk(){
@@ -643,7 +653,7 @@ function vGunluk(){
   const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=dayProg(U.date),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',skip:'Bugün antrenman yok',post:'Antrenman ertelendi',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
   const G=dayGoal(U.date),gk=G.total,pct=gk?n0(t.kcal/gk*100):0,gx=G.sb||G.ab?`${G.base.toLocaleString('tr')}${G.sb?` + ${G.sb} adım`:''}${G.ab?` + ${G.ab} aktivite`:''}`:'';
   if(G.sb>0&&U.date===today()&&!bonusSeen[U.date+'|'+Math.floor(G.sb/50)]){bonusSeen[U.date+'|'+Math.floor(G.sb/50)]=1;setTimeout(()=>toast(`🚶 Fazla adım attın, +${G.sb} kcal daha yiyebilirsin`),400)}
-  return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
+  return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${fcalIcon()}`)+
   `<div class="week"><div class="days">${days}</div><div class="streak"><b>${logged} 🔥</b>Bu hafta her gün kaydet</div></div>
   <div class="sum"><div>Yağ<b>${r1(t.f)}</b></div><div>Karb<b>${r1(t.c)}</b></div><div>Prot<b>${r1(t.p)}</b></div><div>Hedef<b>${gk}</b></div><div class="k">Kalori<b>${n0(t.kcal)}</b></div></div>
   ${meals}
@@ -785,13 +795,15 @@ function fatHTML(){
   const G=S.fatGoal;
   if(!G||U.fatEdit)return `<div class="panel"><h3>Yağ Yakma Hedefi</h3><div class="muted" style="font-size:14px;margin-bottom:10px">Kaç kilo yağ yakmak istiyorsun? 1 kg yağ yaklaşık ${FAT_KCAL.toLocaleString('tr')} kcal.</div><div class="rw" style="padding:0;gap:8px"><input id="fatKg" type="text" inputmode="decimal" placeholder="5" value="${G?trN(G.kg):''}" style="flex:1"><span class="muted">kg</span><button class="chip" data-act="fatset">${G?'Kaydet':'Başlat'}</button></div>${G?'<div class="muted" style="font-size:13px;margin-top:8px">Başlangıç tarihi ve geçmiş günler korunur.</div>':''}</div>`;
   const st=fatStats();
-  const body=!profileOk()?`<div class="muted" style="font-size:14px">Yakılan kaloriyi hesaplamak için boy, yaş, cinsiyet ve kilonu gir.</div>`:
+  const body=!profileOk()&&!(st&&st.n)?`<div class="muted" style="font-size:14px">Yakılan kaloriyi hesaplamak için boy, yaş, cinsiyet ve kilonu gir. <button class="chip" data-act="scr" data-s="hedef">Hedefler</button></div>`:
    `<div style="font-size:30px;font-weight:700">%${n0(st.pct*100)}</div><div class="muted" style="font-size:14px">${trN(r1(st.done/FAT_KCAL))} kg yağ yakıldı</div>
    <div class="bar" style="margin:10px 0;display:flex"><div style="width:${st.pct*100}%;background:var(--warn)"></div><div style="width:${st.tpct*100}%;background:var(--warn);opacity:.4"></div></div>
    <div style="font-size:15px">${st.rem>0?`${trN(G.kg)} kg için <b>${n0(st.rem).toLocaleString('tr')} kcal</b> kaldı`:'Hedefe ulaştın 🎉'}</div>
-   <div class="muted" style="font-size:13px;margin-top:4px">${st.n?`Ortalama ${st.avg>=0?'açık':'fazla'} ${n0(Math.abs(st.avg))} kcal/gün${st.days?` · ~${st.days} gün`:''}`:'Gün bitince açığın buraya eklenir'}</div>${st.tdef?`<div style="font-size:13px;margin-top:4px;color:${st.tdef>0?'var(--acc)':'var(--red)'}">Bugün şu ana kadar: ${n0(Math.abs(st.tdef))} kcal ${st.tdef>0?'açık':'fazla'} (gece eklenecek)</div>`:''}`;
+   <div class="muted" style="font-size:13px;margin-top:4px">${st.n?`Ortalama ${st.avg>=0?'açık':'fazla'} ${n0(Math.abs(st.avg))} kcal/gün${st.days?` · ~${st.days} gün`:''}`:'Gün bitince açığın buraya eklenir'}</div>
+   <div style="font-size:14px;margin-top:8px">Şu güne kadar: <b>${n0(st.def).toLocaleString('tr')} kcal</b> ${st.def>=0?'açık':'fazla'} <span class="muted">(${st.n} gün)</span></div>
+   ${st.tdef?`<div style="font-size:14px;margin-top:2px;color:${st.tdef>0?'var(--acc)':'var(--red)'}">Bugün: ${st.tdef>0?'+':'−'}${n0(Math.abs(st.tdef))} kcal ${st.tdef>0?'eklenecek':'silinecek (fazla yedin, yağ artar)'}</div>`:''}`;
   return `<div class="panel"><div class="rw" style="padding:0"><h3 style="margin:0">Yağ Yakma Hedefi</h3><button class="chip" data-act="fatedit">Değiştir</button></div>
-  <div id="body3dSlot" data-p="${st?st.pct:0}" style="min-height:320px;margin:8px -8px 0"></div><div class="muted" style="font-size:12px;text-align:center;margin-bottom:6px">Parmağınla çevir · iki parmakla yakınlaştır</div>
+  <div id="body3dSlot" data-p="${st?st.pct:0}" style="min-height:340px;margin:8px -8px 0"></div><div class="muted" style="font-size:12px;text-align:center;margin-bottom:6px">Parmağınla çevir · iki parmakla yakınlaştır</div>
   <div style="display:flex;gap:16px;align-items:center;margin-top:10px"><canvas id="fatCv" data-act="fatperm" data-f="${st?1-st.pct:1}" data-kg="${trN(r1(G.kg-(st?st.done/FAT_KCAL:0)))}" style="width:120px;height:190px;flex:none"></canvas><div style="flex:1;min-width:0">${body}</div></div>
   <div class="muted" style="font-size:12px;margin-top:10px">Toplam açık ${st?n0(st.def).toLocaleString('tr'):0} kcal · 1 kg yağ ≈ ${FAT_KCAL.toLocaleString('tr')} kcal · Başlangıç ${fmtShort(G.start)}${G.minEat?` · ${G.minEat} kcal altı günler sayılmıyor`:''}</div></div>`;
 }
@@ -835,59 +847,52 @@ const FAT_REG=[['chin',0,0.5],['chest',0,0.6],['back',0.1,0.8],['love',0.2,1],['
 async function body3dMount(p){
   const slot=$('body3dSlot');if(!slot)return;
   if(!B3){if(B3loading)return;B3loading=true;
-    try{const T=await import('./vendor/three.module.min.js');B3=body3dBuild(T)}catch(e){console.error(e);slot.innerHTML='<div class="muted" style="font-size:13px;text-align:center;padding:20px">3D görünüm bu cihazda açılamadı</div>';B3loading=false;return}
+    try{const [T,MC,bin,fat]=await Promise.all([import('./vendor/three.module.min.js'),import('./vendor/MarchingCubes.js'),fetch('./vendor/body.bin').then(r=>r.arrayBuffer()),fetch('./vendor/fat.json').then(r=>r.json())]);
+      B3=body3dBuild(T,MC.MarchingCubes,bin,fat)}
+    catch(e){console.error(e);const sl=$('body3dSlot');if(sl)sl.innerHTML='<div class="muted" style="font-size:13px;text-align:center;padding:20px">3D görünüm bu cihazda açılamadı</div>';B3loading=false;return}
     B3loading=false}
-  const sl=$('body3dSlot');if(!sl)return;if(B3.el.parentNode!==sl)sl.appendChild(B3.el);B3.setP(p);B3.start();
+  const sl=$('body3dSlot');if(!sl)return;if(B3.el.parentNode!==sl){sl.innerHTML='';sl.appendChild(B3.el)}B3.setP(p);B3.start();
 }
-function body3dBuild(T){
-  const el=document.createElement('div');el.style.cssText='position:relative;width:100%;height:320px;touch-action:none';
+function readMesh(T,buf,off){const dv=new DataView(buf,off),nv=dv.getUint32(0,true),ni=dv.getUint32(4,true);let o=off+8;
+  const q=new Int16Array(buf.slice(o,o+nv*6));o+=nv*6;const idx=new Uint16Array(buf.slice(o,o+ni*2));o+=ni*2;
+  const pos=new Float32Array(nv*3);for(let i=0;i<pos.length;i++)pos[i]=q[i]/3000;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(new T.BufferAttribute(idx,1));g.computeVertexNormals();return{g,end:o}}
+function body3dBuild(T,MarchingCubes,bin,FAT){
+  const el=document.createElement('div');el.style.cssText='position:relative;width:100%;height:340px;touch-action:none';
   const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(r.domElement);
   r.domElement.style.cssText='width:100%;height:100%;display:block';
-  const sc=new T.Scene(),cam=new T.PerspectiveCamera(35,1,0.1,50);let dist=8.2;
-  sc.add(new T.HemisphereLight(0xffffff,0x334466,1.3));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(2,3,4);sc.add(dl);const bl=new T.DirectionalLight(0x99bbff,0.6);bl.position.set(-3,1,-3);sc.add(bl);
-  const skin=new T.MeshStandardMaterial({color:0xd08a6c,roughness:0.55,metalness:0}),musc=new T.MeshStandardMaterial({color:0xc2735a,roughness:0.5}),
-    fatM=new T.MeshStandardMaterial({color:0xf2c14e,roughness:0.35,emissive:0x3a2600,emissiveIntensity:0.25}),dark=new T.MeshStandardMaterial({color:0x2a2f3a,roughness:0.8});
-  const G=new T.Group();sc.add(G);
-  const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1,par=G)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m};
-  const S=(r)=>new T.SphereGeometry(r,32,24),C=(r,l)=>new T.CapsuleGeometry(r,l,8,20);
-  // gövde (profil döndürülerek)
-  const prof=[[0,-0.95],[0.42,-0.92],[0.5,-0.7],[0.52,-0.4],[0.47,-0.1],[0.45,0.15],[0.5,0.45],[0.58,0.75],[0.62,1.0],[0.55,1.18],[0.3,1.3],[0.12,1.34],[0,1.35]].map(([x,y])=>new T.Vector2(x,y));
-  add(new T.LatheGeometry(prof,48),skin,0,0,0,1,1,0.62);
-  add(S(1),dark,0,-0.86,0,0.53,0.26,0.36);
-  add(C(0.13,0.2),skin,0,1.45,0);add(S(1),skin,0,1.8,0.02,0.24,0.29,0.26);
-  // kaslar
-  [-1,1].forEach(k=>{add(S(1),musc,0.22*k,0.86,0.27,0.25,0.18,0.12);add(S(1),musc,0.6*k,1.08,0,0.19,0.19,0.2)});
-  for(let i=0;i<3;i++)[-1,1].forEach(k=>add(new T.BoxGeometry(0.14,0.13,0.05),musc,0.08*k,0.47-i*0.16,0.28));
-  // kollar ve bacaklar
-  [-1,1].forEach(k=>{const ua=add(C(0.13,0.52),skin,0.72*k,0.62,0);ua.rotation.z=0.14*k;add(S(1),musc,0.735*k,0.68,0.08,0.115,0.17,0.1);
-    const fa=add(C(0.11,0.52),skin,0.81*k,-0.08,0.04);fa.rotation.z=0.06*k;add(S(1),skin,0.84*k,-0.5,0.06,0.09,0.11,0.07);
-    add(C(0.2,0.75),skin,0.24*k,-1.42,0);add(C(0.14,0.7),skin,0.25*k,-2.36,0);add(S(1),dark,0.25*k,-2.86,0.08,0.1,0.07,0.18)});
-  // yağ birikintileri (iç içe geçmiş kabarcıklar)
-  const blob=(n,rad,spread,seed)=>{const g=new T.Group();let s2=seed;const rnd=()=>{s2=(s2*9301+49297)%233280;return s2/233280};
-    for(let i=0;i<n;i++){const rr=rad*(0.55+rnd()*0.6),m=new T.Mesh(S(rr),fatM);const u=rnd()*2-1,v=rnd()*2-1;m.position.set(u*spread[0]*(1-0.3*v*v),v*spread[1],(rnd()*0.6+0.4)*spread[2]-Math.abs(u)*spread[2]*0.5);m.scale.z=0.7;g.add(m)}return g};
-  const R={};const put=(k,g,x,y,z,ry=0)=>{g.position.set(x,y,z);g.rotation.y=ry;G.add(g);(R[k]=R[k]||[]).push(g)};
-  put('chin',blob(14,0.06,[0.13,0.04,0.06],3),0,1.6,0.15);
-  [-1,1].forEach((k,i)=>put('chest',blob(22,0.075,[0.15,0.11,0.05],11+i),0.22*k,0.84,0.31));
-  put('belly',blob(46,0.1,[0.34,0.34,0.07],7),0,0.15,0.27);
-  [-1,1].forEach((k,i)=>put('love',blob(18,0.08,[0.12,0.2,0.08],21+i),0.43*k,0.0,0.02,1.3*k));
-  put('back',blob(20,0.08,[0.3,0.15,0.05],31),0,0.05,-0.27,Math.PI);
-  let P=0;function setP(p){P=Math.max(0,Math.min(1,p||0));FAT_REG.forEach(([k,a,b])=>{const f=1-Math.max(0,Math.min(1,(P-a)/(b-a)));(R[k]||[]).forEach(g=>{g.visible=f>0.02;g.scale.setScalar(0.25+0.75*f)})})}
-  let rotY=0.35,rotX=0.05,vel=0,drag=null,pinch=null,idle=0,raf=0,lastT=0;
-  const pts=new Map();
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(35,1,0.1,60);let dist=8.2;
+  sc.add(new T.HemisphereLight(0xfff2ea,0x2a3550,1.25));const dl=new T.DirectionalLight(0xffffff,2.2);dl.position.set(2.5,4,5);sc.add(dl);
+  const rim=new T.DirectionalLight(0x9fc4ff,1.1);rim.position.set(-4,2,-4);sc.add(rim);const fl=new T.DirectionalLight(0xffd9c8,0.5);fl.position.set(-3,-1,3);sc.add(fl);
+  const G=new T.Group();G.scale.setScalar(0.3);G.position.y=-0.47;sc.add(G);
+  const B=readMesh(T,bin,0),Ey=readMesh(T,bin,B.end);
+  const pa=B.g.attributes.position,col=new Float32Array(pa.count*3),mus=new T.Color(0xc4604a),brf=new T.Color(0x262b36);
+  for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),c=(y>-0.75&&y<1.15&&Math.abs(x)<2.05)?brf:mus;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+  B.g.setAttribute('color',new T.BufferAttribute(col,3));
+  G.add(new T.Mesh(B.g,new T.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0})));
+  G.add(new T.Mesh(Ey.g,new T.MeshStandardMaterial({color:0xe8e8e8,roughness:0.3})));
+  const fatM=new T.MeshStandardMaterial({color:0xf2c33d,roughness:0.22,metalness:0,emissive:0x5a3a00,emissiveIntensity:0.18});
+  const mc=new MarchingCubes(56,fatM,false,false,120000);mc.isolation=80;mc.position.set(0,4.3,0.4);mc.scale.setScalar(4);G.add(mc);
+  const regF={};let P=-1;
+  function setP(p){p=Math.max(0,Math.min(1,p||0));if(Math.abs(p-P)<0.0005)return;P=p;
+    FAT_REG.forEach(([k,a,b])=>regF[k]=1-Math.max(0,Math.min(1,(P-a)/(b-a))));
+    mc.reset();let any=false;
+    FAT.forEach(([k,x,y,z,rad])=>{const f=regF[k];if(!(f>0.03))return;const rs=rad*(0.3+0.7*f)/8;any=true;
+      mc.addBall((x+4)/8,(y-0.3)/8,(z+3.6)/8,rs*rs*92,12)});
+    mc.visible=any;if(any)mc.update()}
+  let rotY=0.35,rotX=0.05,vel=0,drag=null,pinch=null,idle=0,raf=0,lastT=0;const pts=new Map();
   r.domElement.addEventListener('pointerdown',e=>{r.domElement.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=[e.clientX,e.clientY];vel=0;idle=0});
   r.domElement.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(3.5,Math.min(11,dist*pinch/d));pinch=d;return}
+    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(3,Math.min(11,dist*pinch/d));pinch=d;return}
     if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];rotY+=dx*0.012;rotX=Math.max(-0.5,Math.min(0.5,rotX+dy*0.006));vel=dx*0.012;drag=[e.clientX,e.clientY]}});
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)drag=null};
   r.domElement.addEventListener('pointerup',up);r.domElement.addEventListener('pointercancel',up);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(t){if(!el.isConnected||document.hidden){raf=0;return}raf=requestAnimationFrame(frame);
     const dt=Math.min(0.05,lastT?(t-lastT)/1000:0.016);lastT=t;
-    const w=el.clientWidth||300,h=el.clientHeight||320;if(r.domElement.width!==Math.round(w*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    const w=el.clientWidth||300,h=el.clientHeight||340;if(r.domElement.width!==Math.round(w*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     if(!drag){if(Math.abs(vel)>0.0005){rotY+=vel;vel*=0.92}else if(!reduce){idle+=dt;if(idle>2)rotY+=dt*0.35}}
-    G.rotation.y=rotY;G.rotation.x=rotX;cam.position.set(0,-0.3,dist);cam.lookAt(0,-0.3,0);
-    const tt=t/1000;Object.values(R).flat().forEach((g,i)=>{if(g.visible)g.position.y+=Math.sin(tt*2+i)*0.0004});
-    r.render(sc,cam)}
+    G.rotation.y=rotY;G.rotation.x=rotX;cam.position.set(0,-0.3,dist);cam.lookAt(0,-0.3,0);r.render(sc,cam)}
   return{el,setP,start(){lastT=0;if(!raf)raf=requestAnimationFrame(frame)}};
 }
 
@@ -1602,6 +1607,8 @@ function actInner(a,el){
     case 'mvmdel':{const id=d.id;mDel('move:'+id).catch(()=>{});mDrop('move:'+id);S.moves=S.moves.map(m=>m.id===id?{...m,media:false}:m);saveMain();top=false;break}
     case 'calm':{const [y,m]=(U.calM||today().slice(0,7)).split('-').map(Number);const dt=new Date(y,m-1+(+d.d),1);U.calM=dt.getFullYear()+'-'+p2(dt.getMonth()+1);top=false;break}
     case 'calday':U.fd=d.d;U.scr='fday';break;
+    case 'fcalday':U.date=d.d;U.scr=null;U.view='gunluk';break;
+    case 'fcalm':{const [y,m]=(U.fcalM||U.date.slice(0,7)).split('-').map(Number);const dt=new Date(y,m-1+(+d.d),1);U.fcalM=dt.getFullYear()+'-'+p2(dt.getMonth()+1);top=false;break}
     case 'fdel':{const k=d.k;if(!k||!confirm('Bu form fotoğrafı silinsin mi?'))return;mDel(k).catch(()=>{});mDrop(k);fkDel(k);top=false;break}
     case 'wkstart':unlockAudio();wkStart(d.d);break;
     case 'wkstop':{const tm=U.tm;if(!tm||tm.kind!=='set')return;const el=Math.max(1,Math.min(tm.secs||0,(tm.secs||0)-(tm.end-Date.now())/1000));U.tm=null;wkCompleteSet(el);return}
@@ -1666,7 +1673,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin,step:vStep}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin,step:vStep,fcal:vFcal}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='food'){const f=foodBy(U.fn),q=$('fqty'),u=$('funit');if(f&&q&&u)q.dataset.g=u.value==='g'?0:unitG(u.value,f)}
