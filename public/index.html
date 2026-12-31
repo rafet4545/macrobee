@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=42; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=43; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -464,8 +464,12 @@ function seedNoShift(){
   if(!user||(S.seeds&&S.seeds.noshift1))return false;
   S.anchor={date:today(),pi:dowOf(today())};S.posts=[];S.seeds={...(S.seeds||{}),noshift1:true};return true;
 }
+function seedRapor1(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.rapor1))return false;
+  S.settings={...S.settings,kcal:2300,protein:174,carb:255,fat:64,normSteps:8000};S.fatGoal={kg:7,start:today()};S.seeds={...(S.seeds||{}),rapor1:true};return true;
+}
 function seedOnce(){
-  const a=seedProg2(),b=seedSwap1(),c=seedNoShift();if(a||b||c)return true;
+  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1();if(a||b||c||e)return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
@@ -628,16 +632,17 @@ function vGunluk(){
     ${its.length?`<div class="mac mhead"><span>Yağ</span><span>Karb</span><span>Prot</span><span>Hedef</span></div>${mac(mt)}`:''}
     ${its.map(([x,i])=>`<div class="it"><div class="nm" data-act="editent" data-i="${i}" style="cursor:pointer">${esc(x.n)}<small class="g">${esc(x.ql||x.g+' g')}</small>${mac(x)}</div><span>${n0(x.kcal)}</span><button class="x" data-act="delfood" data-i="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`}).join('');
   const dl=deloadOn(U.date),wst=dayStatus(U.date),wpd=dayProg(U.date),WL={done:'Antrenman tamamlandı ✓',missed:'Antrenman kaçırıldı',off:'Off günü',skip:'Bugün antrenman yok',post:'Antrenman ertelendi',partial:(wpd.name||'Antrenman')+' · devam ediyor',plan:wpd.name||'Antrenman günü'};
-  const pct=g.kcal?n0(t.kcal/g.kcal*100):0;
+  const G=dayGoal(U.date),gk=G.total,pct=gk?n0(t.kcal/gk*100):0,gx=G.sb||G.ab?`${G.base.toLocaleString('tr')}${G.sb?` + ${G.sb} adım`:''}${G.ab?` + ${G.ab} aktivite`:''}`:'';
+  if(G.sb>0&&U.date===today()&&!bonusSeen[U.date+'|'+Math.floor(G.sb/50)]){bonusSeen[U.date+'|'+Math.floor(G.sb/50)]=1;setTimeout(()=>toast(`🚶 Fazla adım attın, +${G.sb} kcal daha yiyebilirsin`),400)}
   return topMain(U.date===today()?'Bugün':fmtDate(U.date),`<button class="ic" data-act="search" aria-label="Yiyecek ara">🔍</button>${calIcon()}`)+
   `<div class="week"><div class="days">${days}</div><div class="streak"><b>${logged} 🔥</b>Bu hafta her gün kaydet</div></div>
-  <div class="sum"><div>Yağ<b>${r1(t.f)}</b></div><div>Karb<b>${r1(t.c)}</b></div><div>Prot<b>${r1(t.p)}</b></div><div>Hedef<b>${g.kcal}</b></div><div class="k">Kalori<b>${n0(t.kcal)}</b></div></div>
+  <div class="sum"><div>Yağ<b>${r1(t.f)}</b></div><div>Karb<b>${r1(t.c)}</b></div><div>Prot<b>${r1(t.p)}</b></div><div>Hedef<b>${gk}</b></div><div class="k">Kalori<b>${n0(t.kcal)}</b></div></div>
   ${meals}
   <div class="meal" data-act="go" data-v="antrenman" style="cursor:pointer"><div class="mh"><span class="e">🏃</span><h3 style="font-weight:400;color:${wst==='done'?'var(--acc)':wst==='missed'?'var(--red)':'var(--muted)'}">${esc(WL[wst])}${dl?' · Deload':''}</h3><span class="muted">›</span></div></div>
   <div class="meal"><div class="mh"><span class="e">👟</span><h3 style="font-weight:400;color:var(--muted)">Adım</h3><input id="stepsIn" type="number" inputmode="numeric" placeholder="0" value="${S.steps[U.date]||''}" style="width:110px;text-align:right"></div></div>
   <div class="meal"><div class="mh"><span class="e">🔥</span><h3 style="font-weight:400;color:var(--muted)">Aktivite${(S.act[U.date]||[]).length?' · '+(S.act[U.date]||[]).map(x=>esc(actBy(x.t)[1].split(' (')[0])).join(', '):''}</h3><button class="plus" data-act="scr" data-s="act" aria-label="Aktivite ekle">+</button></div></div>
   <div class="meal"><div class="mh"><span class="e">📷</span><h3 style="font-weight:400;color:var(--muted)">Form fotoğrafı ${formDays.has(U.date)?'<span class="g">✓</span>':''}</h3><label class="plus" aria-label="Form fotoğrafı ekle">+<input type="file" accept="image/*" multiple class="formIn" data-d="${U.date}" hidden></label></div></div>
-  <div class="summary"><span>Kalan Kalori</span><b>${n0(g.kcal-t.kcal)}</b><span>Alınan Kalori</span><b>${n0(t.kcal)}</b><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div><span class="muted"><i>Hedefin %${pct}</i></span><b><i>${g.kcal}</i></b><span>Protein</span><b>${n0(t.p)} / ${g.protein} g</b></div>
+  <div class="summary"><span>Kalan Kalori</span><b>${n0(gk-t.kcal)}</b>${gx?`<span class="g" style="grid-column:1/-1;font-size:14px">🚶 Bugünkü hakkın: ${gx} = ${gk.toLocaleString('tr')} kcal</span>`:''}<span>Alınan Kalori</span><b>${n0(t.kcal)}</b><div class="bar"><div style="width:${Math.min(100,pct)}%"></div></div><span class="muted"><i>Hedefin %${pct}</i></span><b><i>${gk}</i></b><span>Protein</span><b>${n0(t.p)} / ${g.protein} g</b></div>
   ${balanceHTML(U.date,t.kcal)}`;
 }
 
@@ -877,6 +882,8 @@ function vHedef(){const g=S.settings;
   <div class="fld"><span>Protein <span class="muted">g</span></span><input id="tp" type="number" value="${g.protein}"></div>
   <div class="fld"><span>Karbonhidrat <span class="muted">g</span></span><input id="tc" type="number" value="${g.carb}"></div>
   <div class="fld"><span>Yağ <span class="muted">g</span></span><input id="tf" type="number" value="${g.fat}"></div>
+  <div class="fld"><span>Normal gün adımı <span class="muted">üstü bonus</span></span><input id="tns" type="number" inputmode="numeric" value="${g.normSteps||8000}"></div>
+  <div class="muted" style="font-size:13px">Bu sayının üstünde attığın adımlar ve eklediğin aktiviteler günlük kalori hakkına eklenir.</div>
   <h3 style="margin:22px 0 6px">Vücut bilgileri</h3>
   <div class="fld"><span>Boy <span class="muted">cm</span></span><input id="th" type="number" inputmode="numeric" value="${g.height||''}"></div>
   <div class="fld"><span>Yaş</span><input id="ta" type="number" inputmode="numeric" value="${g.age||''}"></div>
@@ -1007,6 +1014,10 @@ function burn(d){
   const act=(S.act[d]||[]).reduce((a,x)=>a+(x.kcal!=null&&x.kcal!==''?+x.kcal:netMET(actBy(x.t)[2],kg,+x.min||0)),0);
   return{bmr,life:base-bmr,base,steps:stepK,stepN:steps,km,wk,act,total:base+stepK+wk+act};
 }
+function dayGoal(d){const g=S.settings,base=+g.kcal||0,b=burn(d),kg=curWeight(d),norm=+g.normSteps||8000,st=+S.steps[d]||0;
+  let sb=0;if(b&&kg){const kps=g.height*0.415/100000*kg*0.5;sb=Math.max(0,st-norm)*kps}
+  const ab=b?b.act:0;return{base,sb:Math.round(sb),ab:Math.round(ab),total:Math.round(base+sb+ab),norm}}
+const bonusSeen={};
 function balanceHTML(d,eaten){
   const b=burn(d);
   if(!b)return `<div class="meal" data-act="scr" data-s="hedef" style="cursor:pointer"><div class="mh"><span class="e">⚖️</span><h3 style="font-weight:400;color:var(--muted);font-size:17px">Yakılan kaloriyi hesaplamak için boy, yaş, cinsiyet ve kilonu gir</h3><span class="muted">›</span></div></div>`;
@@ -1487,7 +1498,7 @@ function actInner(a,el){
       const bad=l.find(x=>!(numIn(x.value)>0));if(bad){toast('Geçerli bir sayı yaz');bad.focus();return}
       l.forEach(x=>msPut(x.dataset.k,{...msData(x.dataset.k),[dt]:numIn(x.value)}));saveMain();toast('Kaydedildi ✓');goBack();return}
     case 'msdel':{if(!confirm(`${msDate(d.d)} ölçümü silinsin mi?`))return;const o={...msData(d.k)};delete o[d.d];msPut(d.k,o);saveMain();top=false;break}
-    case 'savegoal':{const h0=S.settings.height;['kcal:tkcal','protein:tp','carb:tc','fat:tf','height:th','age:ta'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});if($('ts').value)S.settings.sex=$('ts').value;S.settings={...S.settings};if(S.settings.height!==h0)msPut('boy',{...msData('boy'),[today()]:S.settings.height});saveMain();goBack();return}
+    case 'savegoal':{const h0=S.settings.height;['kcal:tkcal','protein:tp','carb:tc','fat:tf','height:th','age:ta','normSteps:tns'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});if($('ts').value)S.settings.sex=$('ts').value;S.settings={...S.settings};if(S.settings.height!==h0)msPut('boy',{...msData('boy'),[today()]:S.settings.height});saveMain();goBack();return}
     case 'savename':{const v=$('uname').value.trim();if(v){S.name=v;saveMain()}top=false;break}
     case 'copy':try{navigator.clipboard.writeText(exportJSON()).then(()=>{el.textContent='Kopyalandı ✓'},()=>{})}catch(e){}return;
     case 'import':doImport(el);return;
