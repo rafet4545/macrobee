@@ -369,7 +369,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=45; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=46; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok'];
 
 /* ---------- Yardımcılar ---------- */
@@ -791,6 +791,7 @@ function fatHTML(){
    <div style="font-size:15px">${st.rem>0?`${trN(G.kg)} kg için <b>${n0(st.rem).toLocaleString('tr')} kcal</b> kaldı`:'Hedefe ulaştın 🎉'}</div>
    <div class="muted" style="font-size:13px;margin-top:4px">${st.n?`Ortalama ${st.avg>=0?'açık':'fazla'} ${n0(Math.abs(st.avg))} kcal/gün${st.days?` · ~${st.days} gün`:''}`:'Gün bitince açığın buraya eklenir'}</div>${st.tdef?`<div style="font-size:13px;margin-top:4px;color:${st.tdef>0?'var(--acc)':'var(--red)'}">Bugün şu ana kadar: ${n0(Math.abs(st.tdef))} kcal ${st.tdef>0?'açık':'fazla'} (gece eklenecek)</div>`:''}`;
   return `<div class="panel"><div class="rw" style="padding:0"><h3 style="margin:0">Yağ Yakma Hedefi</h3><button class="chip" data-act="fatedit">Değiştir</button></div>
+  <div id="body3dSlot" data-p="${st?st.pct:0}" style="min-height:320px;margin:8px -8px 0"></div><div class="muted" style="font-size:12px;text-align:center;margin-bottom:6px">Parmağınla çevir · iki parmakla yakınlaştır</div>
   <div style="display:flex;gap:16px;align-items:center;margin-top:10px"><canvas id="fatCv" data-act="fatperm" data-f="${st?1-st.pct:1}" data-kg="${trN(r1(G.kg-(st?st.done/FAT_KCAL:0)))}" style="width:120px;height:190px;flex:none"></canvas><div style="flex:1;min-width:0">${body}</div></div>
   <div class="muted" style="font-size:12px;margin-top:10px">Toplam açık ${st?n0(st.def).toLocaleString('tr'):0} kcal · 1 kg yağ ≈ ${FAT_KCAL.toLocaleString('tr')} kcal · Başlangıç ${fmtShort(G.start)}${G.minEat?` · ${G.minEat} kcal altı günler sayılmıyor`:''}</div></div>`;
 }
@@ -825,6 +826,69 @@ function fatLoop(ts){
     x.fillStyle='#f2c14e';x.fill();x.strokeStyle='#d9982a';x.lineWidth=2;x.stroke()}
   x.restore();x.strokeStyle='#c98a2a';x.lineWidth=1.5;x.stroke(path);
   x.fillStyle=f>0.45?'#5a3a06':'#f2f4f8';x.font='700 15px system-ui';x.textAlign='center';x.fillText(cv.dataset.kg+' kg',60,118);
+}
+
+
+/* ---------- 3D vücut ---------- */
+let B3=null,B3loading=false;
+const FAT_REG=[['chin',0,0.5],['chest',0,0.6],['back',0.1,0.8],['love',0.2,1],['belly',0.3,1]];
+async function body3dMount(p){
+  const slot=$('body3dSlot');if(!slot)return;
+  if(!B3){if(B3loading)return;B3loading=true;
+    try{const T=await import('./vendor/three.module.min.js');B3=body3dBuild(T)}catch(e){console.error(e);slot.innerHTML='<div class="muted" style="font-size:13px;text-align:center;padding:20px">3D görünüm bu cihazda açılamadı</div>';B3loading=false;return}
+    B3loading=false}
+  const sl=$('body3dSlot');if(!sl)return;if(B3.el.parentNode!==sl)sl.appendChild(B3.el);B3.setP(p);B3.start();
+}
+function body3dBuild(T){
+  const el=document.createElement('div');el.style.cssText='position:relative;width:100%;height:320px;touch-action:none';
+  const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(r.domElement);
+  r.domElement.style.cssText='width:100%;height:100%;display:block';
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(35,1,0.1,50);let dist=8.2;
+  sc.add(new T.HemisphereLight(0xffffff,0x334466,1.3));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(2,3,4);sc.add(dl);const bl=new T.DirectionalLight(0x99bbff,0.6);bl.position.set(-3,1,-3);sc.add(bl);
+  const skin=new T.MeshStandardMaterial({color:0xd08a6c,roughness:0.55,metalness:0}),musc=new T.MeshStandardMaterial({color:0xc2735a,roughness:0.5}),
+    fatM=new T.MeshStandardMaterial({color:0xf2c14e,roughness:0.35,emissive:0x3a2600,emissiveIntensity:0.25}),dark=new T.MeshStandardMaterial({color:0x2a2f3a,roughness:0.8});
+  const G=new T.Group();sc.add(G);
+  const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1,par=G)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m};
+  const S=(r)=>new T.SphereGeometry(r,32,24),C=(r,l)=>new T.CapsuleGeometry(r,l,8,20);
+  // gövde (profil döndürülerek)
+  const prof=[[0,-0.95],[0.42,-0.92],[0.5,-0.7],[0.52,-0.4],[0.47,-0.1],[0.45,0.15],[0.5,0.45],[0.58,0.75],[0.62,1.0],[0.55,1.18],[0.3,1.3],[0.12,1.34],[0,1.35]].map(([x,y])=>new T.Vector2(x,y));
+  add(new T.LatheGeometry(prof,48),skin,0,0,0,1,1,0.62);
+  add(S(1),dark,0,-0.86,0,0.53,0.26,0.36);
+  add(C(0.13,0.2),skin,0,1.45,0);add(S(1),skin,0,1.8,0.02,0.24,0.29,0.26);
+  // kaslar
+  [-1,1].forEach(k=>{add(S(1),musc,0.22*k,0.86,0.27,0.25,0.18,0.12);add(S(1),musc,0.6*k,1.08,0,0.19,0.19,0.2)});
+  for(let i=0;i<3;i++)[-1,1].forEach(k=>add(new T.BoxGeometry(0.14,0.13,0.05),musc,0.08*k,0.47-i*0.16,0.28));
+  // kollar ve bacaklar
+  [-1,1].forEach(k=>{const ua=add(C(0.13,0.52),skin,0.72*k,0.62,0);ua.rotation.z=0.14*k;add(S(1),musc,0.735*k,0.68,0.08,0.115,0.17,0.1);
+    const fa=add(C(0.11,0.52),skin,0.81*k,-0.08,0.04);fa.rotation.z=0.06*k;add(S(1),skin,0.84*k,-0.5,0.06,0.09,0.11,0.07);
+    add(C(0.2,0.75),skin,0.24*k,-1.42,0);add(C(0.14,0.7),skin,0.25*k,-2.36,0);add(S(1),dark,0.25*k,-2.86,0.08,0.1,0.07,0.18)});
+  // yağ birikintileri (iç içe geçmiş kabarcıklar)
+  const blob=(n,rad,spread,seed)=>{const g=new T.Group();let s2=seed;const rnd=()=>{s2=(s2*9301+49297)%233280;return s2/233280};
+    for(let i=0;i<n;i++){const rr=rad*(0.55+rnd()*0.6),m=new T.Mesh(S(rr),fatM);const u=rnd()*2-1,v=rnd()*2-1;m.position.set(u*spread[0]*(1-0.3*v*v),v*spread[1],(rnd()*0.6+0.4)*spread[2]-Math.abs(u)*spread[2]*0.5);m.scale.z=0.7;g.add(m)}return g};
+  const R={};const put=(k,g,x,y,z,ry=0)=>{g.position.set(x,y,z);g.rotation.y=ry;G.add(g);(R[k]=R[k]||[]).push(g)};
+  put('chin',blob(14,0.06,[0.13,0.04,0.06],3),0,1.6,0.15);
+  [-1,1].forEach((k,i)=>put('chest',blob(22,0.075,[0.15,0.11,0.05],11+i),0.22*k,0.84,0.31));
+  put('belly',blob(46,0.1,[0.34,0.34,0.07],7),0,0.15,0.27);
+  [-1,1].forEach((k,i)=>put('love',blob(18,0.08,[0.12,0.2,0.08],21+i),0.43*k,0.0,0.02,1.3*k));
+  put('back',blob(20,0.08,[0.3,0.15,0.05],31),0,0.05,-0.27,Math.PI);
+  let P=0;function setP(p){P=Math.max(0,Math.min(1,p||0));FAT_REG.forEach(([k,a,b])=>{const f=1-Math.max(0,Math.min(1,(P-a)/(b-a)));(R[k]||[]).forEach(g=>{g.visible=f>0.02;g.scale.setScalar(0.25+0.75*f)})})}
+  let rotY=0.35,rotX=0.05,vel=0,drag=null,pinch=null,idle=0,raf=0,lastT=0;
+  const pts=new Map();
+  r.domElement.addEventListener('pointerdown',e=>{r.domElement.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=[e.clientX,e.clientY];vel=0;idle=0});
+  r.domElement.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(3.5,Math.min(11,dist*pinch/d));pinch=d;return}
+    if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];rotY+=dx*0.012;rotX=Math.max(-0.5,Math.min(0.5,rotX+dy*0.006));vel=dx*0.012;drag=[e.clientX,e.clientY]}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)drag=null};
+  r.domElement.addEventListener('pointerup',up);r.domElement.addEventListener('pointercancel',up);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(t){if(!el.isConnected||document.hidden){raf=0;return}raf=requestAnimationFrame(frame);
+    const dt=Math.min(0.05,lastT?(t-lastT)/1000:0.016);lastT=t;
+    const w=el.clientWidth||300,h=el.clientHeight||320;if(r.domElement.width!==Math.round(w*r.getPixelRatio())){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    if(!drag){if(Math.abs(vel)>0.0005){rotY+=vel;vel*=0.92}else if(!reduce){idle+=dt;if(idle>2)rotY+=dt*0.35}}
+    G.rotation.y=rotY;G.rotation.x=rotX;cam.position.set(0,-0.3,dist);cam.lookAt(0,-0.3,0);
+    const tt=t/1000;Object.values(R).flat().forEach((g,i)=>{if(g.visible)g.position.y+=Math.sin(tt*2+i)*0.0004});
+    r.render(sc,cam)}
+  return{el,setP,start(){lastT=0;if(!raf)raf=requestAnimationFrame(frame)}};
 }
 
 /* ---------- Ben ---------- */
@@ -1611,6 +1675,7 @@ function render(){
   if(U.scr==='wk'&&U.tm)runTick();
   hydrate();
   if($('fatCv'))fatStart();
+  const b3=$('body3dSlot');if(b3)body3dMount(+b3.dataset.p||0);
 }
 
 /* ---------- Başlat ---------- */
