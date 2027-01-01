@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=58; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=59; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -1025,7 +1025,7 @@ function vBuyRc(){
   <details class="panel" style="margin-top:10px"><summary class="muted">Okunan metni göster</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(R.raw||'')}</pre></details>`;
 }
 const CHAINS=[['MİGROS','Migros'],['MIGROS','Migros'],['A101','A101'],['A 101','A101'],['BİM','BİM'],['BIM ','BİM'],['ŞOK','Şok'],['SOK MARKET','Şok'],['CARREFOUR','CarrefourSA'],['FİLE','File'],['METRO','Metro'],['MACRO','Macrocenter'],['HAKMAR','Hakmar'],['ONUR','Onur'],['TARIM KRED','Tarım Kredi'],['GRATIS','Gratis'],['ROSSMANN','Rossmann'],['WATSONS','Watsons'],['MOPAŞ','Mopaş'],['KÖPRÜBAŞI','Köprübaşı'],['BİZİM','Bizim Toptan']];
-const RC_SKIP=/TOPLAM|TOPKDV|\bKDV\b|ARA ?TOP|NAK[İI]T|KRED[İI]|\bKART\b|PARA ?[ÜU]ST|F[İI][ŞS] ?NO|TAR[İI]H|SAAT|Z ?NO|EK[ÜU]|MERS[İI]S|VKN|VERG[İI]|\bTEL\b|ADRES|TE[ŞS]EKK|BANKA|ONAY|\bPOS\b|\bREF\b|PUAN|MONEY|KAZAN|[ÖO]DEME|IBAN|TUTAR|B[İI]LG[İI]|KASA\b|KAS[İI]YER|M[ÜU][ŞS]TER[İI]|\bNO:|SIRA|ADET TOP|PAR[ÇC]A/i;
+const RC_SKIP=/TOPLAM|TOPKDV|\bKDV\b|K\.?\s?D\.?\s?V|MATRAH|ARA ?TOP|NAK[İI]T|KRED[İI]|\bKART\b|PARA ?[ÜU]ST|F[İI][ŞS] ?NO|TAR[İI]H|SAAT|Z ?NO|EK[ÜU]|MERS[İI]S|VKN|VERG[İI]|\bTEL\b|ADRES|TE[ŞS]EKK|BANKA|ONAY|\bPOS\b|\bREF\b|PUAN|MONEY|KAZAN|[ÖO]DEME|IBAN|TUTAR|B[İI]LG[İI]|KASA\b|KAS[İI]YER|M[ÜU][ŞS]TER[İI]|\bNO:|SIRA|ADET TOP|PAR[ÇC]A/i;
 function rcNum(s){s=s.replace(/\s/g,'');if(/,\d{2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/\.\d{2}$/.test(s))s=s.replace(/,/g,'');return parseFloat(s)}
 function parseReceipt(text){
   const L=text.split(/\r?\n/).map(l=>l.replace(/[|_©«»]/g,' ').replace(/\s+$/,'')).filter(l=>l.trim()),up=L.map(l=>l.toLocaleUpperCase('tr'));
@@ -1039,6 +1039,10 @@ function parseReceipt(text){
       const o={q,u,up:isFinite(upr)?upr:null};
       if(/TL\s?\//.test(U2)||!rows.length||rows[rows.length-1].q)pend=o;else{const r=rows[rows.length-1];r.q=u==='adet'?Math.round(q||r.tl/o.up):o.up?Math.round(r.tl/o.up*1000)/1000:q;r.u=u}
       return}
+    // e-Arşiv fatura tablo satırı: [kod] barkod ÜRÜN ADI miktar birim birimFiyat ...
+    const tm=l.match(/\b\d{8,14}\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s+(Adet|AD|Kg|KG|Lt|LT|Gr|GR|Paket|Pk)\b\s+(\d{1,5}[.,]\d{2})/i);
+    if(tm&&!RC_SKIP.test(U2)){const q=parseFloat(tm[2].replace(',','.')),upr=rcNum(tm[4]),u=/^a|^p/i.test(tm[3])?'adet':/^l/i.test(tm[3])?'lt':/^g/i.test(tm[3])?'g':'kg';
+      if(isFinite(upr)&&q>0){const r={n:titleTR(tm[1].replace(/[|]/g,'').replace(/^(\d{8,14}\s+)+/,'').trim()),tl:Math.round(upr*q*100)/100,on:true};if(q!==1||u!=='adet'){r.q=q;r.u=u}rows.push(r);return}}
     const pm=l.match(/^(.*?)[\s*#x×X«]*(-?\d{1,5}(?:[.,]\d{3})*[.,]\d{2})\s*[A-Z*]?\s*$/);if(!pm)return;
     const v=rcNum(pm[2]);if(!isFinite(v))return;
     if(/TOPLAM/.test(U2)&&!/ARA|KDV/.test(U2)){if(total==null)total=Math.abs(v);return}
@@ -1061,7 +1065,7 @@ function parseReceipt(text){
 async function readReceipt(file){
   U.rcBusy=U.rcN>1?`Fiş ${U.rcN-(U.rcQueue||[]).length}/${U.rcN} okunuyor…`:'Fiş okunuyor…';render();
   try{
-    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.max(bmp.width<1600?Math.min(3,2400/bmp.width):0,Math.min(1,2000/Math.max(bmp.width,bmp.height))),cv=document.createElement('canvas');
     cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35) brightness(1.05)';x.drawImage(bmp,0,0,cv.width,cv.height);
     const T=await import('./vendor/ocr/tesseract.esm.min.js'),cw=T.createWorker||(T.default&&T.default.createWorker),base=new URL('vendor/ocr/',location.href).href;
     const w=await cw('tur',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,logger:m=>{if(m.status==='recognizing text'){U.rcBusy=U.rcBusy.replace(/ %\d+$/,'')+' %'+Math.round(m.progress*100);const e=document.querySelector('.panel b');if(U.view==='butce'&&!U.scr)softRender()}}});
