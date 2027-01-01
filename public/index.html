@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=54; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=55; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -982,7 +982,8 @@ function vBuyRc(){
   const left=(U.rcQueue||[]).length,no=(U.rcN||1)-left;
   return backTop(U.rcN>1?`Fiş ${no}/${U.rcN}`:'Fişten Ekle')+`<div class="panel"><div class="fld"><span>Market</span><input class="rcm" data-f="st" value="${esc(R.st||'')}" list="bystl2"><datalist id="bystl2">${stores().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
   <div class="fld"><span>Tarih</span><input class="rcm" data-f="d" type="date" value="${R.d}"></div>
-  <div class="muted" style="font-size:13px">${R.rows.length} satır bulundu. Yanlışları düzelt, istemediklerinin işaretini kaldır.${R.total?` Fişteki toplam: <b>${tl(R.total)}</b>`:''}</div></div>
+  <div class="muted" style="font-size:13px">${R.rows.length} satır bulundu. Yanlışları düzelt, istemediklerinin işaretini kaldır.${R.total?` Fişteki toplam: <b>${tl(R.total)}</b>`:''}</div>
+  ${R.total&&Math.abs(R.total-t)>0.05?`<div style="color:var(--warn);font-size:14px;margin-top:6px">⚠️ Seçilenlerin toplamı fişten ${tl(Math.abs(R.total-t))} ${t<R.total?'az':'fazla'}. ${t<R.total?'Okunamayan bir satır olabilir, "+ Satır ekle" ile ekle.':'Fazladan bir satır olabilir.'}</div>`:''}</div>
   <div class="panel">${R.rows.length?R.rows.map((r,i)=>`<div class="rcrow${r.on?'':' off'}"><input type="checkbox" class="rcf" data-i="${i}" data-f="on"${r.on?' checked':''}><input class="rcf" data-i="${i}" data-f="n" value="${esc(r.n)}" style="flex:1;min-width:0"><input class="rcf" data-i="${i}" data-f="tl" inputmode="decimal" value="${trN(r.tl)}" style="width:78px;text-align:right"></div>${r.q?`<div class="muted" style="font-size:12px;margin:-4px 0 6px 34px">${trN(r.q)} ${r.u}</div>`:''}`).join(''):'<div class="muted">Ürün satırı bulunamadı. Fişi düz, yakından ve iyi ışıkta tekrar çek ya da elle ekle.</div>'}
   <button class="chip" data-act="rcadd" style="margin-top:8px">+ Satır ekle</button></div>
   <button class="btn" data-act="rcsave"${sel.length?'':' disabled'}>KAYDET (${sel.length} ürün · ${tl(t)})${left?' → sonraki fiş':''}</button>${left?'<button class="btn2" data-act="rcskip" style="margin-top:8px">Bu fişi atla</button>':''}
@@ -999,7 +1000,7 @@ function parseReceipt(text){
   const rows=[];
   L.forEach((l,i)=>{const U2=up[i].replace(/\s+/g,' ');
     const qm=U2.match(/([\d]?[.,;]?\s?\d{1,3}[.,]?\d{0,3})\s*(K[GAİI]|ADET|AD|LT|GR)\b\.?\s*[X×*]\s*([\d.,]+)/);
-    if(qm){const u=/^AD/.test(qm[2])?'adet':qm[2]==='LT'?'lt':qm[2]==='GR'?'g':'kg',q=parseFloat(qm[1].replace(/[;\s]/g,'').replace(/\.(?=\d{3}\b)/,'').replace(',','.')),upr=rcNum(qm[3]);
+    if(qm){const u=/^AD/.test(qm[2])?'adet':qm[2]==='LT'?'lt':qm[2]==='GR'?'g':'kg',q0=parseFloat(qm[1].replace(/[;\s]/g,'').replace(',','.')),q=u==='kg'&&q0>50?q0/1000:q0,upr=rcNum(qm[3]);
       const o={q,u,up:isFinite(upr)?upr:null};
       if(/TL\s?\//.test(U2)||!rows.length||rows[rows.length-1].q)pend=o;else{const r=rows[rows.length-1];r.q=u==='adet'?Math.round(q||r.tl/o.up):o.up?Math.round(r.tl/o.up*1000)/1000:q;r.u=u}
       return}
@@ -1013,9 +1014,13 @@ function parseReceipt(text){
     let n=segs.sort((a,b)=>(b.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length-(a.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length)[0]||'';
     n=n.replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/(\s+[%“”"'‘’*5xX×]?\s*(1|8|10|18|20|xi|XI))+$/,'').trim();
     if((n.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length<3||v<=0)return;
+    n=n.replace(/(\s+\(?\s*[^A-Za-zÇĞİÖŞÜçğıöşü\s]{1,4})+$/,'').trim();
     const r={n:titleTR(n),tl:v,on:true};
-    if(pend){r.q=pend.u==='adet'?Math.round(pend.q||v/pend.up):pend.up?Math.round(v/pend.up*1000)/1000:pend.q;r.u=pend.u;pend=null}
+    if(pend){const est=pend.up?v/pend.up:null,ok=!pend.up||!pend.q||Math.abs(est-pend.q)/pend.q<0.2;
+      if(ok){r.q=pend.u==='adet'?Math.round(pend.q||est):est?Math.round(est*1000)/1000:pend.q;r.u=pend.u}else pushPend();pend=null}
     rows.push(r)});
+  if(pend)pushPend();
+  function pushPend(){if(pend&&pend.q&&pend.up)rows.push({n:'Tartılı ürün (adı okunamadı)',tl:Math.round(pend.q*pend.up*100)/100,q:pend.q,u:pend.u,on:true,miss:1})}
   return{d,st,total,rows,raw:text};
 }
 async function readReceipt(file){
