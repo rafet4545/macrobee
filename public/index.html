@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=55; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=56; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -671,13 +671,13 @@ const EGG={S:42,M:51,L:60,XL:69};
 function isEgg(f){const n=fold(f.n);return n.includes('yumurta')&&!n.includes('beyaz')&&!n.includes('sari')}
 function unitG(u,f){if(u&&u.startsWith('egg:'))return EGG[u.slice(4)]||51;if(u&&u.startsWith('sz:')){const z=(f.sz||[])[+u.slice(3)];return z?z[1]*(f.ml||1):0}if(u==='ml')return f.ml||1;if(u==='adet')return f.piece||0;return 1}
 function units(f){if(isEgg(f))return Object.keys(EGG).map(k=>['egg:'+k,`adet · ${k} boy (${EGG[k]} g)`]);const o=[];
-  (f.sz||[]).forEach(([l,v],i)=>o.push(['sz:'+i,`${l} (${v} ml)`]));if(f.ml)o.push(['ml','ml']);else if(f.piece)o.push(['adet',`adet (1 adet = ${f.piece} g)`]);o.push(['g','g']);return o}
+  (f.sz||[]).forEach(([l,v],i)=>o.push(['sz:'+i,`${l} (${v} ml)`]));if(f.ml)o.push(['ml','ml']);else if(f.piece)o.push(['adet',f.rec?`porsiyon (1 porsiyon = ${f.piece} g)`:`adet (1 adet = ${f.piece} g)`]);o.push(['g','g']);return o}
 function defU(f){return isEgg(f)?'egg:'+(S.settings.eggSize||'M'):units(f)[0][0]}
 function defQ(u){return u==='ml'?10:u==='g'?100:1}
 function qlOf(u,q,f){if(u==='g')return null;if(u.startsWith('egg:'))return `${q} adet (${u.slice(4)} boy)`;if(u.startsWith('sz:')){const z=f.sz[+u.slice(3)];return `${q} × ${z[0]} (${z[1]} ml)`}if(u==='ml')return `${q} ml`;return `${q} adet`}
 function numIn(v){if(v==null)return NaN;const t=String(v).trim().replace(',','.');return t===''?NaN:+t}
 function fold(x){return String(x).toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ö/g,'o').replace(/ü/g,'u').replace(/[()%,.]/g,' ')}
-function foodRow(f){return `<div class="li" data-act="pick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb"><span class="g">100 g</span>&nbsp; <span class="muted">${n0(f.kcal)} kcal (%${n0(f.kcal/S.settings.kcal*100)})</span></div></div></div>`}
+function foodRow(f){return `<div class="li" data-act="pick" data-n="${esc(f.n)}"><div class="nm">${f.rec?'🍳 ':''}${esc(f.n)}<div class="sb"><span class="g">100 g</span>&nbsp; <span class="muted">${n0(f.kcal)} kcal (%${n0(f.kcal/S.settings.kcal*100)})</span></div></div></div>`}
 function resultsHTML(){
   if(U.addTab==='son'){const seen=[];Object.keys(S.log).sort().reverse().forEach(d=>S.log[d].slice().reverse().forEach(e=>{if(!seen.includes(e.n))seen.push(e.n)}));
     const fs=seen.map(foodBy).filter(Boolean);return fs.length?fs.map(foodRow).join(''):'<div class="li muted">Henüz yok</div>'}
@@ -697,6 +697,7 @@ function resultsHTML(){
 function vAdd(){
   const mo=MEALS.map(([k,nm])=>`<option value="${k}"${k===U.meal?' selected':''}>${nm}</option>`).join('');
   return `<div class="top"><button class="ic" data-act="close" style="background:none;font-size:24px" aria-label="Kapat">✕</button><div style="flex:1"><select id="mealSel" class="msel">${mo}</select><div class="muted" style="font-size:15px">${fmtDate(U.date)}</div></div></div>
+  <div style="padding:10px 16px 0"><button class="chip" data-act="recnew">🍳 Tarif oluştur (kendi yemeğin)</button></div>
   <div class="tabs"><button class="${U.addTab==='ara'?'on':''}" data-act="atab" data-t="ara">Yiyecekler</button><button class="${U.addTab==='son'?'on':''}" data-act="atab" data-t="son">Son Yenenler</button></div>
   ${U.addTab==='ara'?`<div class="search">🔍<input id="fsearch" placeholder="Yiyecek ara" value="${esc(U.fq)}" autocomplete="off"><button data-act="clearq" class="muted" aria-label="Temizle">✕</button></div>`:''}
   <div id="fres" style="padding-bottom:90px">${resultsHTML()}</div>
@@ -719,10 +720,11 @@ function vFood(){
    <div class="frow"><span class="muted">±</span><input id="fqty" type="text" inputmode="decimal" value="${eq}" min="0"></div>
    <div class="frow"><span class="muted">☰</span><select id="funit">${uo.map(([v,l])=>`<option value="${v}"${v===eu?' selected':''}>${l}</option>`).join('')}</select></div>
    ${ee?`<div class="frow"><span class="muted">🍽</span><select id="fmeal">${MEALS.map(([k,nm])=>`<option value="${k}"${(ee.m||'ara')===k?' selected':''}>${nm}</option>`).join('')}</select></div>`:''}
-   ${!isEgg(f)&&!f.piece&&!f.ml&&!f.sz?`<div class="frow" id="pcrow"><span class="muted">＋</span><input id="pcg" type="text" inputmode="decimal" placeholder="1 adet kaç gram?"><button class="chip" data-act="setpiece">Adet tanımla</button></div>`:''}
+   ${!isEgg(f)&&!f.piece&&!f.ml&&!f.sz&&!f.rec?`<div class="frow" id="pcrow"><span class="muted">＋</span><input id="pcg" type="text" inputmode="decimal" placeholder="1 adet kaç gram?"><button class="chip" data-act="setpiece">Adet tanımla</button></div>`:''}
    <button class="btn" data-act="addfood">${ee?'GÜNCELLE':'KAYDET'}</button></div>
   <div class="tiles" id="tiles">${tilesHTML(f,ee?ee.g:(numIn(eq)||0)*unitG(eu,f))}</div>
-  <div class="lbl">${labelHTML(f)}<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button></div>`;
+  ${f.rec?`<div class="panel" style="margin:12px"><b>🍳 Tarif</b><div class="muted" style="font-size:14px;margin-top:4px">${f.rec.items.map(x=>`${esc(x.n)} ${trN(x.g)} g`).join(' · ')}${f.rec.cooked?` · pişmiş ${f.rec.cooked} g`:''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="chip" data-act="recedit">Tarifi düzenle</button><button class="chip" data-act="reccopy2">Kopyala</button></div></div>`:''}
+  <div class="lbl">${labelHTML(f)}${f.rec?'':'<button class="btn2" data-act="edit" style="margin-top:22px">Besin Değerlerini Düzenle</button>'}</div>`;
 }
 function vEdit(){
   const isNew=!U.fn,f=isNew?{n:U.newName,bc:U.newBc||undefined}:(foodBy(U.fn)||{});
@@ -895,6 +897,34 @@ function body3dBuild(T,MarchingCubes,bin,FAT){
     if(!drag){if(Math.abs(vel)>0.0005){rotY+=vel;vel*=0.92}else if(!reduce){idle+=dt;if(idle>2)rotY+=dt*0.35}}
     G.rotation.y=rotY;G.rotation.x=rotX;cam.position.set(0,-0.3,dist);cam.lookAt(0,-0.3,0);r.render(sc,cam)}
   return{el,setP,start(){lastT=0;if(!raf)raf=requestAnimationFrame(frame)}};
+}
+
+
+/* ---------- Tarif ---------- */
+function recTotals(r){const t={};let raw=0;(r.items||[]).forEach(it=>{const f=foodBy(it.n);const g=+it.g||0;raw+=g;if(!f)return;const v=scale(f,g);NK.forEach(k=>{if(v[k]!=null)t[k]=(t[k]||0)+v[k]})});return{t,raw}}
+function vRec(){
+  const r=U.rec,{t,raw}=recTotals(r),base=+r.cooked||raw,serv=+r.serv||0,q=(U.recq||'').trim();
+  let res='';if(q){const ws=fold(q.toLocaleLowerCase('tr')).split(/\s+/).filter(Boolean);res=allFoods().filter(f=>!f.rec&&ws.every(w=>fold(f.n).includes(w))).slice(0,8).map(f=>`<div class="li" data-act="recpick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb muted">${n0(f.kcal)} kcal / 100 g</div></div><span class="g" style="font-size:22px">＋</span></div>`).join('')||'<div class="li muted">Bulunamadı</div>'}
+  return backTop(r.orig?'Tarifi Düzenle':'Tarif Oluştur')+`<div class="panel"><div class="fld"><span>Yemeğin adı</span><input id="recn" class="recf" data-f="n" value="${esc(r.n||'')}" placeholder="Soslu tavuk"></div></div>
+  <div class="panel"><h3 style="margin-top:0">Malzemeler</h3>
+  ${(r.items||[]).map((it,i)=>{const f=foodBy(it.n),k=f?scale(f,+it.g||0).kcal:0;return `<div class="rcrow"><span style="flex:1;min-width:0">${esc(it.n)}<br><span class="muted" style="font-size:13px">${n0(k)} kcal</span></span><input class="recf" data-i="${i}" data-f="g" inputmode="decimal" value="${trN(it.g)}" style="width:80px;text-align:right"><span class="muted">g</span><button class="x" data-act="recdel" data-i="${i}" aria-label="Çıkar">✕</button></div>`}).join('')||'<div class="muted" style="font-size:14px">Henüz malzeme yok. Aşağıdan ara ve ekle.</div>'}
+  <div class="search" style="margin:12px 0 0">🔍<input id="recq" placeholder="Malzeme ara (tavuk, zeytinyağı…)" value="${esc(U.recq||'')}" autocomplete="off"></div>
+  <div>${res}</div></div>
+  <div class="panel"><div class="fld"><span>Pişmiş ağırlık <span class="muted">isteğe bağlı, g</span></span><input class="recf" data-f="cooked" inputmode="decimal" value="${r.cooked?trN(r.cooked):''}" placeholder="${n0(raw)}"></div>
+  <div class="muted" style="font-size:13px;margin:-4px 0 8px">Pişirince tencereyi (darasını düşerek) tartıp yaz. Boş bırakırsan çiğ toplam ${n0(raw)} g kullanılır.</div>
+  <div class="fld"><span>Porsiyon sayısı <span class="muted">isteğe bağlı</span></span><input class="recf" data-f="serv" inputmode="numeric" value="${serv||''}" placeholder="—"></div></div>
+  <div class="panel"><div class="rw" style="padding:0"><span>Toplam (${n0(base)} g)</span><b>${n0(t.kcal||0)} kcal</b></div>
+  <div class="muted" style="font-size:14px">P ${r1(t.p||0)} g · K ${r1(t.c||0)} g · Y ${r1(t.f||0)} g</div>
+  <div style="margin-top:8px;font-size:17px">100 g'ı: <b>${base?n0((t.kcal||0)*100/base):0} kcal</b> <span class="muted" style="font-size:14px">· P ${base?r1((t.p||0)*100/base):0} · K ${base?r1((t.c||0)*100/base):0} · Y ${base?r1((t.f||0)*100/base):0}</span></div>
+  ${serv&&base?`<div style="font-size:15px;margin-top:4px">1 porsiyon: ${n0(base/serv)} g · ${n0((t.kcal||0)/serv)} kcal</div>`:''}</div>
+  <button class="btn" data-act="recsave">TARİFİ KAYDET</button>${r.orig?'<button class="btn2" data-act="reccopy" style="margin-top:8px">Kopyala (yeni pişirme)</button>':''}`;
+}
+function recSave(){
+  const r=U.rec,n=(r.n||'').trim();if(!n){toast('Yemeğe bir ad ver');return false}if(!(r.items||[]).length){toast('En az bir malzeme ekle');return false}
+  const {t,raw}=recTotals(r),base=+r.cooked||raw;if(!base)return false;
+  const f={n,rec:{items:r.items.map(x=>({n:x.n,g:+x.g||0})),cooked:+r.cooked||null,serv:+r.serv||null}};NK.forEach(k=>{if(t[k]!=null)f[k]=Math.round(t[k]*100/base*100)/100});
+  if(f.rec.serv)f.piece=Math.round(base/f.rec.serv);
+  const list=(S.foods||[]).filter(x=>x.n!==n&&x.n!==r.orig);S.foods=[...list,f];saveMain();U.fn=n;return true;
 }
 
 /* ---------- Bütçe ---------- */
@@ -1737,6 +1767,12 @@ function actInner(a,el){
     case 'fatset':{const kg=numIn(($('fatKg')||{}).value);if(!(kg>0))return;S.fatGoal={kg,start:S.fatGoal&&S.fatGoal.start||today(),minEat:S.fatGoal&&S.fatGoal.minEat||1800};U.fatEdit=false;saveMain();top=false;break}
     case 'fatedit':U.fatEdit=true;top=false;break;
     case 'fatperm':fatAskPerm();return;
+    case 'recnew':U.rec={n:'',items:[]};U.recq='';U.scr='rec';break;
+    case 'recedit':case 'reccopy2':{const f=foodBy(U.fn);if(!f||!f.rec)return;U.rec={n:a==='recedit'?f.n:f.n+' 2',orig:a==='recedit'?f.n:null,items:f.rec.items.map(x=>({...x})),cooked:a==='recedit'?f.rec.cooked:null,serv:f.rec.serv};U.recq='';U.scr='rec';break}
+    case 'reccopy':U.rec={...U.rec,orig:null,n:(U.rec.n||'')+' 2',cooked:null};top=false;break;
+    case 'recpick':{const f=foodBy(d.n);U.rec.items=[...U.rec.items,{n:d.n,g:f&&f.ml?10:100}];U.recq='';top=false;break}
+    case 'recdel':U.rec.items=U.rec.items.filter((_,i)=>i!==+d.i);top=false;break;
+    case 'recsave':if(!recSave())return;toast('Tarif kaydedildi');U.from='add';U.scr='food';break;
     case 'bm':{const m=U.bm||monthOf(today());U.bm=+d.d<0?prevMonth(m):nextMonth(m);top=false;break}
     case 'buynew':U.buyEdit=null;U.buyPre=null;U.scr='buyadd';break;
     case 'buyedit':U.buyEdit={d:d.d,i:+d.i};U.scr='buyadd';break;
@@ -1809,6 +1845,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pgnm'
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='fsearch'){U.fq=t.value;$('fres').innerHTML=resultsHTML()}
+  if(t.id==='recq'){U.recq=t.value;const v=t.value;render();const e=$('recq');if(e){e.focus();e.setSelectionRange(v.length,v.length)}}
   else if(t.id==='fqty')updTiles();
   else if(t.id==='wkKg'||t.id==='wkReps'){const w=S.wo[U.wkDate];if(w){const ci=wkCur(w);const dr=U.wkDraft&&U.wkDraft.d===U.wkDate&&U.wkDraft.i===ci&&U.wkDraft.j===(w.items[ci]||{}).doneSets?U.wkDraft:{d:U.wkDate,i:ci,j:(w.items[ci]||{}).doneSets};dr[t.id==='wkKg'?'kg':'reps']=t.value;U.wkDraft=dr}}
   else if(t.id==='zoom'&&camTrack){camTrack.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{});$('zval').textContent=r1(+t.value)+'x'}
@@ -1817,6 +1854,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.classList.contains('rcIn')){const fs=[...(t.files||[])];t.value='';U.rcPick=false;if(fs.length){U.rcQueue=fs.slice(1);U.rcN=fs.length;readReceipt(fs[0])}return}
   if(t.classList.contains('rcf')&&U.rc){const r=U.rc.rows[+t.dataset.i],f=t.dataset.f;if(f==='on')r.on=t.checked;else if(f==='tl')r.tl=tlNum(t.value)||0;else r[f]=t.value;render();return}
   if(t.classList.contains('rcm')&&U.rc){U.rc[t.dataset.f]=t.value;return}
+  if(t.classList.contains('recf')&&U.rec){const f=t.dataset.f;if(f==='g')U.rec.items[+t.dataset.i].g=numIn(t.value)||0;else if(f==='n')U.rec.n=t.value;else U.rec[f]=numIn(t.value)||null;render();return}
   if(t.classList.contains('mvmet')){const id=t.dataset.id,v=+t.value||null;S.moves=S.moves.map(m=>m.id===id?{...m,met:v}:m);saveMain();return}
   if(t.id==='dateSel'){if(t.value){U.date=t.value;render()}return}
   if(t.id==='mealSel'){U.meal=t.value;return}
@@ -1843,7 +1881,7 @@ function render(){
   if(!me()||!ready)return;
   document.body.className=U.scr?'full':'';
   if(U.scr!=='scan')stopScan();
-  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin,step:vStep,fcal:vFcal,buyadd:vBuyAdd,buyrc:vBuyRc}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,butce:vButce,antrenman:vAntrenman}[U.view];
+  const V=U.scr?{add:vAdd,food:vFood,edit:vEdit,olcu:vOlcu,olcug:vOlcuGir,olcud:vOlcuDetay,hedef:vHedef,yedek:vYedek,scan:vScan,wk:vWk,fday:vFday,cmp:vCmp,act:vAct,admin:vAdmin,step:vStep,fcal:vFcal,buyadd:vBuyAdd,buyrc:vBuyRc,rec:vRec}[U.scr]:{gunluk:vGunluk,rapor:vRapor,ben:vBen,butce:vButce,antrenman:vAntrenman}[U.view];
   $('app').innerHTML=(V||vGunluk)();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===U.view));
   if(U.scr==='food'){const f=foodBy(U.fn),q=$('fqty'),u=$('funit');if(f&&q&&u)q.dataset.g=u.value==='g'?0:unitG(u.value,f)}
