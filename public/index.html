@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=57; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=58; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -938,6 +938,7 @@ const BUY_CATS=[['et','🍗 Et · tavuk · balık',/tavuk|but\b|göğüs|kıyma|
  ['sebze','🥦 Sebze · meyve',/domates|salatalık|hıyar|biber|soğan|patates|elma|muz|portakal|mandalina|limon|marul|havuç|brokoli|ıspanak|meyve|sebze|çilek|üzüm|avokado|sarımsak|patlıcan|kabak|mantar|armut|kivi|nar|roka|maydanoz|dereotu|karpuz|kavun|şeftali|kiraz/],
  ['atis','🍫 Atıştırmalık · tatlı',/çikolata|cips|bisküvi|kek\b|gofret|şeker|sakız|kraker|dondurma|kuruyemiş|fındık|badem|ceviz|fıstık|\bbar\b|lokum|helva|reçel|bal\b|fıstık ezmesi/],
  ['icecek','🥤 İçecek',/\bsu\b|maden suyu|soda|kola|cola|meyve suyu|\bçay\b|kahve|enerji|gazoz|ice tea|nescafe|limonata|şalgam|protein tozu|whey/],
+ ['hediye','🎁 Hediye',/hediye|doğum günü|dogum gunu|çiçek|buket|hediyelik|sürpriz|paketleme|kart\b/],
  ['temiz','🧴 Temizlik · bakım',/deterjan|şampuan|sabun|diş|peçete|kağıt|tuvalet|çamaşır|bulaşık|duş jel|deodorant|temizle|çöp|tıraş|krem|losyon|pamuk/],
  ['diger','📦 Diğer',/./]];
 const catName=k=>(BUY_CATS.find(c=>c[0]===k)||BUY_CATS[BUY_CATS.length-1])[1];
