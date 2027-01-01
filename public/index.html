@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=53; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=54; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -936,8 +936,9 @@ function vButce(){
   ${lim?`${bar(tot/lim,tot>lim?'var(--red)':tot>lim*0.8?'var(--warn)':'')}<div class="rw" style="padding:4px 0 0"><span class="muted" style="font-size:14px">Sınır ${tl(lim,0)} · ${tot>lim?`<b style="color:var(--red)">${tl(tot-lim,0)} aştın</b>`:`kalan ${tl(lim-tot,0)}`}</span><button class="chip" data-act="buylim">Değiştir</button></div>`:`<button class="chip" data-act="buylim" style="margin-top:8px">Aylık sınır koy</button>`}</div>
   <div class="panel" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
    <button class="btn2" data-act="buynew" style="margin:0">✏️ Elle</button>
-   <label class="btn2" style="margin:0;display:flex;align-items:center;justify-content:center">🧾 Fiş<input type="file" accept="image/*" capture="environment" class="rcIn" hidden></label>
+   <button class="btn2" data-act="rcpick" style="margin:0">🧾 Fiş</button>
    <button class="btn2" data-act="buyscan" style="margin:0">▥ Barkod</button></div>
+  ${U.rcPick?`<div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="btn2" style="margin:0;display:flex;align-items:center;justify-content:center">📷 Fotoğraf çek<input type="file" accept="image/*" capture="environment" class="rcIn" hidden></label><label class="btn2" style="margin:0;display:flex;align-items:center;justify-content:center">🖼️ Galeriden seç<input type="file" accept="image/*" multiple class="rcIn" hidden></label></div>`:''}
   ${U.rcBusy?`<div class="panel"><b>${esc(U.rcBusy)}</b><div class="muted" style="font-size:13px;margin-top:4px">İlk seferde okuma dosyası iniyor, biraz sürebilir.</div></div>`:''}`;
   if(!all.length)return h+`<div class="panel muted" style="font-size:15px">Bu ay henüz harcama yok. Elle ekle, fiş okut ya da barkod tara.</div>`;
   const cats=catTotals(all);
@@ -978,12 +979,13 @@ function buyLimitCheck(before){const lim=+S.settings.budget||0;if(!lim)return;co
 function vBuyRc(){
   const R=U.rc;if(!R)return backTop('Fiş')+'';
   const sel=R.rows.filter(r=>r.on),t=sumTL(sel);
-  return backTop('Fişten Ekle')+`<div class="panel"><div class="fld"><span>Market</span><input class="rcm" data-f="st" value="${esc(R.st||'')}" list="bystl2"><datalist id="bystl2">${stores().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
+  const left=(U.rcQueue||[]).length,no=(U.rcN||1)-left;
+  return backTop(U.rcN>1?`Fiş ${no}/${U.rcN}`:'Fişten Ekle')+`<div class="panel"><div class="fld"><span>Market</span><input class="rcm" data-f="st" value="${esc(R.st||'')}" list="bystl2"><datalist id="bystl2">${stores().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
   <div class="fld"><span>Tarih</span><input class="rcm" data-f="d" type="date" value="${R.d}"></div>
   <div class="muted" style="font-size:13px">${R.rows.length} satır bulundu. Yanlışları düzelt, istemediklerinin işaretini kaldır.${R.total?` Fişteki toplam: <b>${tl(R.total)}</b>`:''}</div></div>
   <div class="panel">${R.rows.length?R.rows.map((r,i)=>`<div class="rcrow${r.on?'':' off'}"><input type="checkbox" class="rcf" data-i="${i}" data-f="on"${r.on?' checked':''}><input class="rcf" data-i="${i}" data-f="n" value="${esc(r.n)}" style="flex:1;min-width:0"><input class="rcf" data-i="${i}" data-f="tl" inputmode="decimal" value="${trN(r.tl)}" style="width:78px;text-align:right"></div>${r.q?`<div class="muted" style="font-size:12px;margin:-4px 0 6px 34px">${trN(r.q)} ${r.u}</div>`:''}`).join(''):'<div class="muted">Ürün satırı bulunamadı. Fişi düz, yakından ve iyi ışıkta tekrar çek ya da elle ekle.</div>'}
   <button class="chip" data-act="rcadd" style="margin-top:8px">+ Satır ekle</button></div>
-  <button class="btn" data-act="rcsave"${sel.length?'':' disabled'}>KAYDET (${sel.length} ürün · ${tl(t)})</button>
+  <button class="btn" data-act="rcsave"${sel.length?'':' disabled'}>KAYDET (${sel.length} ürün · ${tl(t)})${left?' → sonraki fiş':''}</button>${left?'<button class="btn2" data-act="rcskip" style="margin-top:8px">Bu fişi atla</button>':''}
   <details class="panel" style="margin-top:10px"><summary class="muted">Okunan metni göster</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(R.raw||'')}</pre></details>`;
 }
 const CHAINS=[['MİGROS','Migros'],['MIGROS','Migros'],['A101','A101'],['A 101','A101'],['BİM','BİM'],['BIM ','BİM'],['ŞOK','Şok'],['SOK MARKET','Şok'],['CARREFOUR','CarrefourSA'],['FİLE','File'],['METRO','Metro'],['MACRO','Macrocenter'],['HAKMAR','Hakmar'],['ONUR','Onur'],['TARIM KRED','Tarım Kredi'],['GRATIS','Gratis'],['ROSSMANN','Rossmann'],['WATSONS','Watsons'],['MOPAŞ','Mopaş'],['KÖPRÜBAŞI','Köprübaşı'],['BİZİM','Bizim Toptan']];
@@ -999,7 +1001,7 @@ function parseReceipt(text){
     const qm=U2.match(/([\d]?[.,;]?\s?\d{1,3}[.,]?\d{0,3})\s*(K[GAİI]|ADET|AD|LT|GR)\b\.?\s*[X×*]\s*([\d.,]+)/);
     if(qm){const u=/^AD/.test(qm[2])?'adet':qm[2]==='LT'?'lt':qm[2]==='GR'?'g':'kg',q=parseFloat(qm[1].replace(/[;\s]/g,'').replace(/\.(?=\d{3}\b)/,'').replace(',','.')),upr=rcNum(qm[3]);
       const o={q,u,up:isFinite(upr)?upr:null};
-      if(/TL\s?\//.test(U2)||!rows.length||rows[rows.length-1].q)pend=o;else{const r=rows[rows.length-1];r.q=o.up?Math.round(r.tl/o.up*1000)/1000:q;r.u=u}
+      if(/TL\s?\//.test(U2)||!rows.length||rows[rows.length-1].q)pend=o;else{const r=rows[rows.length-1];r.q=u==='adet'?Math.round(q||r.tl/o.up):o.up?Math.round(r.tl/o.up*1000)/1000:q;r.u=u}
       return}
     const pm=l.match(/^(.*?)[\s*#x×X«]*(-?\d{1,5}(?:[.,]\d{3})*[.,]\d{2})\s*[A-Z*]?\s*$/);if(!pm)return;
     const v=rcNum(pm[2]);if(!isFinite(v))return;
@@ -1012,17 +1014,17 @@ function parseReceipt(text){
     n=n.replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/(\s+[%“”"'‘’*5xX×]?\s*(1|8|10|18|20|xi|XI))+$/,'').trim();
     if((n.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length<3||v<=0)return;
     const r={n:titleTR(n),tl:v,on:true};
-    if(pend){r.q=pend.up?Math.round(v/pend.up*1000)/1000:pend.q;r.u=pend.u;pend=null}
+    if(pend){r.q=pend.u==='adet'?Math.round(pend.q||v/pend.up):pend.up?Math.round(v/pend.up*1000)/1000:pend.q;r.u=pend.u;pend=null}
     rows.push(r)});
   return{d,st,total,rows,raw:text};
 }
 async function readReceipt(file){
-  U.rcBusy='Fiş okunuyor…';render();
+  U.rcBusy=U.rcN>1?`Fiş ${U.rcN-(U.rcQueue||[]).length}/${U.rcN} okunuyor…`:'Fiş okunuyor…';render();
   try{
     const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
     cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35) brightness(1.05)';x.drawImage(bmp,0,0,cv.width,cv.height);
     const T=await import('./vendor/ocr/tesseract.esm.min.js'),cw=T.createWorker||(T.default&&T.default.createWorker),base=new URL('vendor/ocr/',location.href).href;
-    const w=await cw('tur',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,logger:m=>{if(m.status==='recognizing text'){U.rcBusy='Fiş okunuyor… %'+Math.round(m.progress*100);const e=document.querySelector('.panel b');if(U.view==='butce'&&!U.scr)softRender()}}});
+    const w=await cw('tur',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,logger:m=>{if(m.status==='recognizing text'){U.rcBusy=U.rcBusy.replace(/ %\d+$/,'')+' %'+Math.round(m.progress*100);const e=document.querySelector('.panel b');if(U.view==='butce'&&!U.scr)softRender()}}});
     await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
     const {data}=await w.recognize(cv);await w.terminate();
     const R=parseReceipt(data.text||'');R.rows.forEach(r=>r.c=buyCat(r.n));U.rc=R;U.rcBusy=null;U.scr='buyrc';if(guardSet)navPush();render();window.scrollTo(0,0);
@@ -1742,9 +1744,11 @@ function actInner(a,el){
       if(U.buyEdit){const o=U.buyEdit;if(o.d===dd)buyPut(dd,x,o.i);else{const a=[...(S.buy[o.d]||[])];a.splice(o.i,1);S.buy={...S.buy,[o.d]:a};saveDay(o.d);buyPut(dd,x)}}else buyPut(dd,x);
       buyLimitCheck(before);U.buyEdit=null;U.buyPre=null;U.bm=monthOf(dd);U.scr=null;U.view='butce';break}
     case 'buydel':{if(!confirm('Bu harcama silinsin mi?'))return;const o=U.buyEdit,a=[...(S.buy[o.d]||[])];a.splice(o.i,1);S.buy={...S.buy,[o.d]:a};saveDay(o.d);U.buyEdit=null;U.scr=null;break}
+    case 'rcpick':U.rcPick=!U.rcPick;top=false;break;
+    case 'rcskip':U.rc=null;if(U.rcQueue&&U.rcQueue.length){U.scr=null;U.view='butce';readReceipt(U.rcQueue.shift());return}U.scr=null;break;
     case 'rcadd':U.rc.rows.push({n:'',tl:0,on:true,c:'diger'});top=false;break;
     case 'rcsave':{const R=U.rc,dd=R.d||today(),before=sumTL(monthBuys(monthOf(today())));const rows=R.rows.filter(r=>r.on&&r.n&&r.tl>0).map(r=>{const x={n:r.n,tl:r.tl,st:R.st||'',c:buyCat(r.n)};if(r.q)Object.assign(x,{q:r.q,u:r.u});return x});
-      if(!rows.length)return;S.buy={...S.buy,[dd]:[...(S.buy[dd]||[]),...rows]};saveDay(dd);buyLimitCheck(before);toast(rows.length+' ürün kaydedildi');U.rc=null;U.bm=monthOf(dd);U.scr=null;U.view='butce';break}
+      if(!rows.length)return;S.buy={...S.buy,[dd]:[...(S.buy[dd]||[]),...rows]};saveDay(dd);buyLimitCheck(before);toast(rows.length+' ürün kaydedildi');U.rc=null;U.bm=monthOf(dd);U.scr=null;U.view='butce';if(U.rcQueue&&U.rcQueue.length){render();readReceipt(U.rcQueue.shift());return}break}
     case 'wtd':U.wtd=+d.d===0?null:addD(U.wtd||today(),+d.d);if(U.wtd===today())U.wtd=null;top=false;break;
     case 'markdeload':{const ws=weekStart(U.wtd||today());if(!S.deloads.includes(ws))S.deloads.push(ws);saveMain();top=false;break}
     case 'pgadd':{const pi=d.pi,prog=JSON.parse(JSON.stringify(S.prog||{}));const p=prog[pi]=prog[pi]||{off:false,name:'',items:[]};p.items=p.items||[];
@@ -1805,7 +1809,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='zoom'&&camTrack){camTrack.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{});$('zval').textContent=r1(+t.value)+'x'}
 });
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.classList.contains('rcIn')){const f=t.files&&t.files[0];t.value='';if(f)readReceipt(f);return}
+  if(t.classList.contains('rcIn')){const fs=[...(t.files||[])];t.value='';U.rcPick=false;if(fs.length){U.rcQueue=fs.slice(1);U.rcN=fs.length;readReceipt(fs[0])}return}
   if(t.classList.contains('rcf')&&U.rc){const r=U.rc.rows[+t.dataset.i],f=t.dataset.f;if(f==='on')r.on=t.checked;else if(f==='tl')r.tl=tlNum(t.value)||0;else r[f]=t.value;render();return}
   if(t.classList.contains('rcm')&&U.rc){U.rc[t.dataset.f]=t.value;return}
   if(t.classList.contains('mvmet')){const id=t.dataset.id,v=+t.value||null;S.moves=S.moves.map(m=>m.id===id?{...m,met:v}:m);saveMain();return}
