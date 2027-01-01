@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=56; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=57; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -904,11 +904,15 @@ function body3dBuild(T,MarchingCubes,bin,FAT){
 function recTotals(r){const t={};let raw=0;(r.items||[]).forEach(it=>{const f=foodBy(it.n);const g=+it.g||0;raw+=g;if(!f)return;const v=scale(f,g);NK.forEach(k=>{if(v[k]!=null)t[k]=(t[k]||0)+v[k]})});return{t,raw}}
 function vRec(){
   const r=U.rec,{t,raw}=recTotals(r),base=+r.cooked||raw,serv=+r.serv||0,q=(U.recq||'').trim();
-  let res='';if(q){const ws=fold(q.toLocaleLowerCase('tr')).split(/\s+/).filter(Boolean);res=allFoods().filter(f=>!f.rec&&ws.every(w=>fold(f.n).includes(w))).slice(0,8).map(f=>`<div class="li" data-act="recpick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb muted">${n0(f.kcal)} kcal / 100 g</div></div><span class="g" style="font-size:22px">＋</span></div>`).join('')||'<div class="li muted">Bulunamadı</div>'}
+  let res='';if(!q){const seen=[];(S.foods||[]).filter(f=>f.rec).forEach(f=>f.rec.items.forEach(x=>{if(!seen.includes(x.n))seen.push(x.n)}));
+    Object.keys(S.log).sort().reverse().forEach(d=>S.log[d].slice().reverse().forEach(e=>{if(!seen.includes(e.n))seen.push(e.n)}));
+    const sug=[...seen,...['Tavuk göğsü (çiğ)','Tavuk but derisiz (çiğ)','Zeytinyağı','Ayçiçek yağı','Tereyağı','Kuru soğan','Domates','Yoğurt (tam yağlı)','Domates salçası','Baldo pirinç (çiğ)','Basmati pirinç (çiğ)']].map(foodBy).filter((f,i,a)=>f&&!f.rec&&a.findIndex(y=>y&&y.n===f.n)===i).slice(0,14);
+    res=`<div class="muted" style="font-size:13px;margin:10px 0 4px">Hızlı ekle</div><div style="display:flex;flex-wrap:wrap;gap:6px">${sug.map(f=>`<button class="chip" data-act="recpick" data-n="${esc(f.n)}">＋ ${esc(f.n)}</button>`).join('')}</div>`}
+  else{const ws=fold(q.toLocaleLowerCase('tr')).split(/\s+/).filter(Boolean);res=allFoods().filter(f=>!f.rec&&ws.every(w=>fold(f.n).includes(w))).slice(0,8).map(f=>`<div class="li" data-act="recpick" data-n="${esc(f.n)}"><div class="nm">${esc(f.n)}<div class="sb muted">${n0(f.kcal)} kcal / 100 g</div></div><span class="g" style="font-size:22px">＋</span></div>`).join('')||'<div class="li muted">Bulunamadı</div>'}
   return backTop(r.orig?'Tarifi Düzenle':'Tarif Oluştur')+`<div class="panel"><div class="fld"><span>Yemeğin adı</span><input id="recn" class="recf" data-f="n" value="${esc(r.n||'')}" placeholder="Soslu tavuk"></div></div>
   <div class="panel"><h3 style="margin-top:0">Malzemeler</h3>
   ${(r.items||[]).map((it,i)=>{const f=foodBy(it.n),k=f?scale(f,+it.g||0).kcal:0;return `<div class="rcrow"><span style="flex:1;min-width:0">${esc(it.n)}<br><span class="muted" style="font-size:13px">${n0(k)} kcal</span></span><input class="recf" data-i="${i}" data-f="g" inputmode="decimal" value="${trN(it.g)}" style="width:80px;text-align:right"><span class="muted">g</span><button class="x" data-act="recdel" data-i="${i}" aria-label="Çıkar">✕</button></div>`}).join('')||'<div class="muted" style="font-size:14px">Henüz malzeme yok. Aşağıdan ara ve ekle.</div>'}
-  <div class="search" style="margin:12px 0 0">🔍<input id="recq" placeholder="Malzeme ara (tavuk, zeytinyağı…)" value="${esc(U.recq||'')}" autocomplete="off"></div>
+  <div style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><div class="search" style="margin:0;flex:1">🔍<input id="recq" placeholder="Malzeme ara" value="${esc(U.recq||'')}" autocomplete="off"></div><button class="chip" data-act="recscan" style="white-space:nowrap">▥ Barkod</button></div>
   <div>${res}</div></div>
   <div class="panel"><div class="fld"><span>Pişmiş ağırlık <span class="muted">isteğe bağlı, g</span></span><input class="recf" data-f="cooked" inputmode="decimal" value="${r.cooked?trN(r.cooked):''}" placeholder="${n0(raw)}"></div>
   <div class="muted" style="font-size:13px;margin:-4px 0 8px">Pişirince tencereyi (darasını düşerek) tartıp yaz. Boş bırakırsan çiğ toplam ${n0(raw)} g kullanılır.</div>
@@ -1571,6 +1575,9 @@ function refocus(){
 function num(x){return x==null||x===''||isNaN(+x)?undefined:+x}
 async function lookupBarcode(code){
   stopScan();scanBusy=true;
+  if(U.scanFor==='rec'){U.scanFor=null;let f=allFoods().find(x=>x.bc===code);
+    if(!f){setScanMsg('Aranıyor… ('+code+')');try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_tr,brands,nutriments,serving_quantity');const j=await r.json();if(j&&j.status===1){const o=offToFood(j.product,code);if(o){if(foodBy(o.n))o.n+=' · '+code.slice(-4);S.foods=[...S.foods,o];saveMain();f=o}}}catch(e){}}
+    scanBusy=false;U.scr='rec';if(f&&U.rec){U.rec.items=[...U.rec.items,{n:f.n,g:100}];toast('Eklendi: '+f.n+' · gramını yaz')}else toast('Ürünün besin değeri bulunamadı, aramadan ekle');render();window.scrollTo(0,0);return}
   if(U.scanFor==='buy'){U.scanFor=null;const local=allFoods().find(f=>f.bc===code);let nm=local&&local.n;
     if(!nm){setScanMsg('Aranıyor… ('+code+')');try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_tr,brands');const j=await r.json();if(j&&j.status===1){const p=j.product;nm=[(p.brands||'').split(',')[0],p.product_name_tr||p.product_name].filter(Boolean).join(' ').trim()}}catch(e){}}
     scanBusy=false;U.buyEdit=null;U.buyPre={n:nm||'',bc:code};U.scr='buyadd';render();window.scrollTo(0,0);if(!nm)toast('Ürün bulunamadı, adını yaz');return}
@@ -1771,6 +1778,7 @@ function actInner(a,el){
     case 'recedit':case 'reccopy2':{const f=foodBy(U.fn);if(!f||!f.rec)return;U.rec={n:a==='recedit'?f.n:f.n+' 2',orig:a==='recedit'?f.n:null,items:f.rec.items.map(x=>({...x})),cooked:a==='recedit'?f.rec.cooked:null,serv:f.rec.serv};U.recq='';U.scr='rec';break}
     case 'reccopy':U.rec={...U.rec,orig:null,n:(U.rec.n||'')+' 2',cooked:null};top=false;break;
     case 'recpick':{const f=foodBy(d.n);U.rec.items=[...U.rec.items,{n:d.n,g:f&&f.ml?10:100}];U.recq='';top=false;break}
+    case 'recscan':U.scanFor='rec';U.scr='scan';U.scanMsg='';break;
     case 'recdel':U.rec.items=U.rec.items.filter((_,i)=>i!==+d.i);top=false;break;
     case 'recsave':if(!recSave())return;toast('Tarif kaydedildi');U.from='add';U.scr='food';break;
     case 'bm':{const m=U.bm||monthOf(today());U.bm=+d.d<0?prevMonth(m):nextMonth(m);top=false;break}
