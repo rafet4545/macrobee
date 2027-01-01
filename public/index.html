@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=52; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=53; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -987,25 +987,33 @@ function vBuyRc(){
   <details class="panel" style="margin-top:10px"><summary class="muted">Okunan metni göster</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(R.raw||'')}</pre></details>`;
 }
 const CHAINS=[['MİGROS','Migros'],['MIGROS','Migros'],['A101','A101'],['A 101','A101'],['BİM','BİM'],['BIM ','BİM'],['ŞOK','Şok'],['SOK MARKET','Şok'],['CARREFOUR','CarrefourSA'],['FİLE','File'],['METRO','Metro'],['MACRO','Macrocenter'],['HAKMAR','Hakmar'],['ONUR','Onur'],['TARIM KRED','Tarım Kredi'],['GRATIS','Gratis'],['ROSSMANN','Rossmann'],['WATSONS','Watsons'],['MOPAŞ','Mopaş'],['KÖPRÜBAŞI','Köprübaşı'],['BİZİM','Bizim Toptan']];
-const RC_SKIP=/TOPLAM|TOPKDV|\bKDV\b|ARA ?TOP|NAK[İI]T|KRED[İI]|\bKART\b|PARA ?[ÜU]ST|F[İI][ŞS] ?NO|TAR[İI]H|SAAT|Z ?NO|EK[ÜU]|MERS[İI]S|VKN|VERG[İI]|\bTEL\b|ADRES|TE[ŞS]EKK|BANKA|ONAY|\bPOS\b|\bREF\b|PUAN|MONEY|KAZAN|[ÖO]DEME|IBAN|TUTAR|B[İI]LG[İI]|KASA|KAS[İI]YER|M[ÜU][ŞS]TER[İI]|\bNO:|SIRA|ADET TOP|PAR[ÇC]A/i;
+const RC_SKIP=/TOPLAM|TOPKDV|\bKDV\b|ARA ?TOP|NAK[İI]T|KRED[İI]|\bKART\b|PARA ?[ÜU]ST|F[İI][ŞS] ?NO|TAR[İI]H|SAAT|Z ?NO|EK[ÜU]|MERS[İI]S|VKN|VERG[İI]|\bTEL\b|ADRES|TE[ŞS]EKK|BANKA|ONAY|\bPOS\b|\bREF\b|PUAN|MONEY|KAZAN|[ÖO]DEME|IBAN|TUTAR|B[İI]LG[İI]|KASA\b|KAS[İI]YER|M[ÜU][ŞS]TER[İI]|\bNO:|SIRA|ADET TOP|PAR[ÇC]A/i;
 function rcNum(s){s=s.replace(/\s/g,'');if(/,\d{2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/\.\d{2}$/.test(s))s=s.replace(/,/g,'');return parseFloat(s)}
 function parseReceipt(text){
-  const L=text.split(/\r?\n/).map(l=>l.replace(/[|_]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean),up=L.map(l=>l.toLocaleUpperCase('tr'));
-  let d=today(),st='',total=null;
+  const L=text.split(/\r?\n/).map(l=>l.replace(/[|_©«»]/g,' ').replace(/\s+$/,'')).filter(l=>l.trim()),up=L.map(l=>l.toLocaleUpperCase('tr'));
+  let d=today(),st='',total=null,pend=null;
   for(const l of L){const m=l.match(/(\d{2})[.\/-](\d{2})[.\/-](20\d{2})/);if(m){d=`${m[3]}-${m[2]}-${m[1]}`;break}}
-  for(const l of up.slice(0,8)){const c=CHAINS.find(([k])=>l.includes(k));if(c){st=c[1];break}}
+  for(const l of up){const c=CHAINS.find(([k])=>l.includes(k));if(c){st=c[1];break}}
   const rows=[];
-  L.forEach((l,i)=>{const U2=up[i];
-    const qm=U2.match(/^([\d.,]+)\s*(KG|ADET|AD|LT|GR|G)\b\s*[X×*]\s*([\d.,]+)/);
-    if(qm&&rows.length){const r=rows[rows.length-1],u=/^AD/.test(qm[2])?'adet':qm[2]==='LT'?'lt':/^G/.test(qm[2])?'g':'kg';r.q=parseFloat(qm[1].replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));r.u=u;return}
-    const pm=l.match(/^(.*?)[\s*#]*(-?\d{1,5}(?:[.,]\d{3})*[.,]\d{2})\s*[A-Z*]?$/);if(!pm)return;
+  L.forEach((l,i)=>{const U2=up[i].replace(/\s+/g,' ');
+    const qm=U2.match(/([\d]?[.,;]?\s?\d{1,3}[.,]?\d{0,3})\s*(K[GAİI]|ADET|AD|LT|GR)\b\.?\s*[X×*]\s*([\d.,]+)/);
+    if(qm){const u=/^AD/.test(qm[2])?'adet':qm[2]==='LT'?'lt':qm[2]==='GR'?'g':'kg',q=parseFloat(qm[1].replace(/[;\s]/g,'').replace(/\.(?=\d{3}\b)/,'').replace(',','.')),upr=rcNum(qm[3]);
+      const o={q,u,up:isFinite(upr)?upr:null};
+      if(/TL\s?\//.test(U2)||!rows.length||rows[rows.length-1].q)pend=o;else{const r=rows[rows.length-1];r.q=o.up?Math.round(r.tl/o.up*1000)/1000:q;r.u=u}
+      return}
+    const pm=l.match(/^(.*?)[\s*#x×X«]*(-?\d{1,5}(?:[.,]\d{3})*[.,]\d{2})\s*[A-Z*]?\s*$/);if(!pm)return;
     const v=rcNum(pm[2]);if(!isFinite(v))return;
-    if(/TOPLAM/.test(U2)&&!/ARA|KDV/.test(U2)){total=Math.abs(v);return}
+    if(/TOPLAM/.test(U2)&&!/ARA|KDV/.test(U2)){if(total==null)total=Math.abs(v);return}
     if(/[İI]ND[İI]R[İI]M|\bIND\b|KAMPANYA/.test(U2)&&rows.length){rows[rows.length-1].tl=Math.max(0,rows[rows.length-1].tl-Math.abs(v));return}
-    if(RC_SKIP.test(U2))return;
-    let n=pm[1].replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/\s+[%“”"'‘’*5]?\s*(1|8|10|18|20)$/,'').trim();
+    if(RC_SKIP.test(U2)){pend=null;return}
+    // ürün adı: en uzun harfli parça (kenardaki gürültüyü at)
+    const segs=pm[1].split(/\s{3,}/).map(x=>x.trim()).filter(Boolean);
+    let n=segs.sort((a,b)=>(b.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length-(a.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length)[0]||'';
+    n=n.replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/(\s+[%“”"'‘’*5xX×]?\s*(1|8|10|18|20|xi|XI))+$/,'').trim();
     if((n.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length<3||v<=0)return;
-    rows.push({n:titleTR(n),tl:v,on:true})});
+    const r={n:titleTR(n),tl:v,on:true};
+    if(pend){r.q=pend.up?Math.round(v/pend.up*1000)/1000:pend.q;r.u=pend.u;pend=null}
+    rows.push(r)});
   return{d,st,total,rows,raw:text};
 }
 async function readReceipt(file){
