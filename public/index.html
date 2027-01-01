@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=59; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=60; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -1029,7 +1029,7 @@ const RC_SKIP=/TOPLAM|TOPKDV|\bKDV\b|K\.?\s?D\.?\s?V|MATRAH|ARA ?TOP|NAK[İI]T|K
 function rcNum(s){s=s.replace(/\s/g,'');if(/,\d{2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/\.\d{2}$/.test(s))s=s.replace(/,/g,'');return parseFloat(s)}
 function parseReceipt(text){
   const L=text.split(/\r?\n/).map(l=>l.replace(/[|_©«»]/g,' ').replace(/\s+$/,'')).filter(l=>l.trim()),up=L.map(l=>l.toLocaleUpperCase('tr'));
-  let d=today(),st='',total=null,pend=null;
+  let d=today(),st='',total=null,pend=null;const tc=[];
   for(const l of L){const m=l.match(/(\d{2})[.\/-](\d{2})[.\/-](20\d{2})/);if(m){d=`${m[3]}-${m[2]}-${m[1]}`;break}}
   for(const l of up){const c=CHAINS.find(([k])=>l.includes(k));if(c){st=c[1];break}}
   const rows=[];
@@ -1045,13 +1045,13 @@ function parseReceipt(text){
       if(isFinite(upr)&&q>0){const r={n:titleTR(tm[1].replace(/[|]/g,'').replace(/^(\d{8,14}\s+)+/,'').trim()),tl:Math.round(upr*q*100)/100,on:true};if(q!==1||u!=='adet'){r.q=q;r.u=u}rows.push(r);return}}
     const pm=l.match(/^(.*?)[\s*#x×X«]*(-?\d{1,5}(?:[.,]\d{3})*[.,]\d{2})\s*[A-Z*]?\s*$/);if(!pm)return;
     const v=rcNum(pm[2]);if(!isFinite(v))return;
-    if(/TOPLAM/.test(U2)&&!/ARA|KDV/.test(U2)){if(total==null)total=Math.abs(v);return}
+    if((/TOPLAM|TUTAR|KRED[İI]|\bKART|NAK[İI]T/.test(U2))&&!/ARA|TOPLAM KDV|TOPKDV|KDV TUTAR|MATRAH/.test(U2)){tc.push(Math.abs(v));return}
     if(/[İI]ND[İI]R[İI]M|\bIND\b|KAMPANYA/.test(U2)&&rows.length){rows[rows.length-1].tl=Math.max(0,rows[rows.length-1].tl-Math.abs(v));return}
     if(RC_SKIP.test(U2)){pend=null;return}
     // ürün adı: en uzun harfli parça (kenardaki gürültüyü at)
     const segs=pm[1].split(/\s{3,}/).map(x=>x.trim()).filter(Boolean);
     let n=segs.sort((a,b)=>(b.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length-(a.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length)[0]||'';
-    n=n.replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/(\s+[%“”"'‘’*5xX×]?\s*(1|8|10|18|20|xi|XI))+$/,'').trim();
+    n=n.replace(/%\s?\d{1,2}\b/g,'').replace(/[*#]+/g,'').replace(/\s+/g,' ').trim().replace(/(\s+[%“”"'‘’*574xX×]?\s*(1|8|10|18|20|xi|XI)\.?)+$/,'').trim();
     if((n.match(/[A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length<3||v<=0)return;
     n=n.replace(/(\s+\(?\s*[^A-Za-zÇĞİÖŞÜçğıöşü\s]{1,4})+$/,'').trim();
     const r={n:titleTR(n),tl:v,on:true};
@@ -1059,6 +1059,16 @@ function parseReceipt(text){
       if(ok){r.q=pend.u==='adet'?Math.round(pend.q||est):est?Math.round(est*1000)/1000:pend.q;r.u=pend.u}else pushPend();pend=null}
     rows.push(r)});
   if(pend)pushPend();
+  // toplam: ödeme/toplam satırlarında en sık geçen tutar ("*" bazen 1 ya da 4 okunuyor)
+  const starFix=v=>{const m=String(v.toFixed(2)).match(/^([14])(\d{2,}\.\d{2})$/);return m?[v,+m[2]]:[v]};
+  if(tc.length){const cnt={};tc.forEach(v=>starFix(v).forEach((x,k)=>{const key=x.toFixed(2);cnt[key]=(cnt[key]||0)+(k?0.9:1)}));total=+Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]}
+  if(total&&rows.length&&rows.length<=14){const opts=rows.map(r=>starFix(r.tl));let best=null,bd=1e9;
+    const walk=(i,sum,pick)=>{if(i===opts.length){const dd=Math.abs(sum-total);if(dd<bd-0.001){bd=dd;best=pick.slice()}return}for(const x of opts[i]){pick.push(x);walk(i+1,sum+x,pick);pick.pop()}};
+    walk(0,0,[]);if(best&&bd<Math.abs(rows.reduce((a,r)=>a+r.tl,0)-total))rows.forEach((r,i)=>r.tl=best[i]);
+    // hâlâ tutmuyorsa KDV tablosundaki "KDV dahil" tutarlarla düzelt
+    const diff=Math.round((rows.reduce((a,r)=>a+r.tl,0)-total)*100)/100,hi=up.findIndex(l=>/DAH[İI]L/.test(l)&&/KDV/.test(l));
+    if(Math.abs(diff)>0.01&&hi>=0){const dv=new Set();up.slice(hi+1,hi+8).forEach(l=>{const ms=l.match(/\d{1,5}[.,]\d{2}(?!.*\d[.,]\d{2})/);if(ms)starFix(rcNum(ms[0])).forEach(x=>dv.add(x.toFixed(2)))});
+      const r=rows.find(r=>dv.has((r.tl-diff).toFixed(2)));if(r)r.tl=Math.round((r.tl-diff)*100)/100}}
   function pushPend(){if(pend&&pend.q&&pend.up)rows.push({n:'Tartılı ürün (adı okunamadı)',tl:Math.round(pend.q*pend.up*100)/100,q:pend.q,u:pend.u,on:true,miss:1})}
   return{d,st,total,rows,raw:text};
 }
