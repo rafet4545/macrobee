@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=64; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=65; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -876,9 +876,13 @@ function body3dBuild(T,MarchingCubes,bin,FAT){
   const eyM=new T.Mesh(Ey.g,new T.MeshStandardMaterial({color:0xe8e8e8,roughness:0.3}));G.add(eyM);
   const faceOn=()=>{const id=(user||cachedUser||{}).uid;return id&&ADMIN_UIDS.includes(id)};
   if(faceOn()){const uv=new Float32Array(pa.count*2);
-    for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),ok=z>0.55&&y>6.9;uv[i*2]=ok?(x+0.9)/1.8:-1;uv[i*2+1]=ok?(y-7.0)/2.35:-1}
+    for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);if(y<7.0||z<0.75)continue;
+      const q=1-(x/0.86)**2-((y-8.2)/1.25)**2;if(q<=0)continue;const ze=0.55+1.12*Math.sqrt(q);
+      const w=Math.min(1,(y-7.0)/0.35)*Math.min(1,(z-0.75)/0.35)*Math.min(1,(0.78-Math.abs(x))/0.2);if(w>0)pa.setZ(i,z+(ze-z)*w)}
+    pa.needsUpdate=true;B.g.computeVertexNormals();
+    for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),ok=z>0.3&&y>6.9;uv[i*2]=ok?(x+0.9)/1.8:(x<0?0:1);uv[i*2+1]=Math.max(0,Math.min(1,(y-7.0)/2.35))}
     B.g.setAttribute('uv',new T.BufferAttribute(uv,2));
-    new T.TextureLoader().load('vendor/yuz.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
+    new T.TextureLoader().load('vendor/yuz.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;tx.anisotropy=r.capabilities.getMaxAnisotropy();
       G.add(new T.Mesh(B.g,new T.MeshStandardMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,roughness:0.6})));eyM.visible=false})}
   const fatM=new T.MeshStandardMaterial({color:0xf2c33d,roughness:0.22,metalness:0,emissive:0x5a3a00,emissiveIntensity:0.18});
   const mc=new MarchingCubes(56,fatM,false,false,120000);mc.isolation=80;mc.position.set(0,4.3,0.4);mc.scale.setScalar(4);G.add(mc);
