@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=60; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=61; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -563,7 +563,7 @@ function vAdmin(){
   }
   return backTop('Admin')+body;
 }
-function onReady(meta){const sd=seedOnce();wkAutoClose();if(!stepInfo.checked)setTimeout(stepSync,1500);if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
+function onReady(meta){const sd=seedOnce()|fixFoods();wkAutoClose();if(!stepInfo.checked)setTimeout(stepSync,1500);if(sd)saveMain();const first=!ready;ready=true;persistCache();if(first||sd)render();else if(!meta.hasPendingWrites)softRender()}
 function dbErr(e){console.error(e);if(!ready)gate(`<div class="err">Veritabanına bağlanılamadı (${esc(e.code||'hata')}). Firestore kurallarını kontrol et.</div>`)}
 function startData(){
   unsub.forEach(f=>f());unsub=[];
@@ -1588,6 +1588,10 @@ function refocus(){
   else if(fm.includes('continuous'))camTrack.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
 }
 function num(x){return x==null||x===''||isNaN(+x)?undefined:+x}
+function fixScale(o){if(!o||o.rec)return 0;const k=+o.kcal||0,m=(+o.p||0)+(+o.c||0)+(+o.f||0);if(k<=900&&m<=105)return 0;
+  const d=[10,100,1000].find(d=>k/d<=900&&m/d<=105);if(!d)return 0;
+  NK.forEach(x=>{if(typeof o[x]==='number')o[x]=Math.round(o[x]/d*100)/100});return d}
+function fixFoods(){let n=0;const L=(S.foods||[]).map(f=>{const o={...f};if(fixScale(o)){n++;return o}return f});if(n){S.foods=L;toast('⚠️ '+n+' üründe besin değeri hatalıydı (×10/×100), düzelttim')}return n}
 async function lookupBarcode(code){
   stopScan();scanBusy=true;
   if(U.scanFor==='rec'){U.scanFor=null;let f=allFoods().find(x=>x.bc===code);
@@ -1623,7 +1627,7 @@ function offToFood(p,code){
     sf:num(nu['saturated-fat_100g']),tf:num(nu['trans-fat_100g']),mf:num(nu['monounsaturated-fat_100g']),pf:num(nu['polyunsaturated-fat_100g']),
     s:num(nu.sugars_100g),fi:num(nu.fiber_100g),na:mg(num(nu.sodium_100g)),ch:mg(num(nu.cholesterol_100g)),k:mg(num(nu.potassium_100g))};
   const sq=num(p.serving_quantity);if(sq&&sq>0&&sq<=500)o.piece=Math.round(sq*10)/10;
-  Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});return o;
+  Object.keys(o).forEach(k=>{if(o[k]===undefined)delete o[k]});if(fixScale(o))toast('⚠️ Veritabanındaki değer hatalıydı, düzelttim');return o;
 }
 function saveOffFood(o,push=true){
   const same=o.bc&&allFoods().find(f=>f.bc===o.bc);
@@ -1757,7 +1761,7 @@ function actInner(a,el){
     case 'edit':U.scr='edit';break;
     case 'saveedit':{const n=$('e_n').value.trim();if(!n||$('e_kcal').value==='')return;const o={n};
       const old=U.fn?foodBy(U.fn):null,bc=old?old.bc:U.newBc;if(bc)o.bc=bc;if(old&&old.src)o.src=old.src;U.newBc='';
-      NK.forEach(k=>{const v=numIn($('e_'+k).value);if(!isNaN(v))o[k]=v});const pc=numIn($('e_piece').value);if(pc>0)o.piece=pc;
+      NK.forEach(k=>{const v=numIn($('e_'+k).value);if(!isNaN(v))o[k]=v});const pc=numIn($('e_piece').value);if(pc>0)o.piece=pc;if(fixScale(o))toast('⚠️ Değerler 100 g için çok yüksekti, düzelttim');
       S.foods=S.foods.filter(x=>x.n!==n);S.foods.push(o);saveMain();U.fn=n;U.scr='food';break}
     case 'addfood':{const f=foodBy(U.fn);if(!f)return;const g=curG(f);if(g<=0)return;
       const u=$('funit').value,q=numIn($('fqty').value)||0,ql=qlOf(u,q,f);
