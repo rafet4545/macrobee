@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=63; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=64; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -827,7 +827,7 @@ function fatLoop(ts){
   if(!fatPts)fatPts=fatSamples();
   const F=fatSt,dt=Math.min(0.05,F.last?(ts-F.last)/1000:0.016);F.last=ts;
   const m=Math.hypot(FG.x,FG.y);
-  if(m>0.15){let tg=Math.atan2(FG.y,FG.x);if(tg<0)tg=FG.x>=0?Math.PI/6:5*Math.PI/6;tg=Math.max(Math.PI/6,Math.min(5*Math.PI/6,tg));let d=tg-F.th;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(m>0.15){let tg=Math.atan2(FG.y,FG.x);if(tg<0)tg=F.th;tg=Math.max(Math.PI/2-0.61,Math.min(Math.PI/2+0.61,tg));let d=tg-F.th;d=Math.atan2(Math.sin(d),Math.cos(d));
     if(fatReduce){F.th+=d;F.w=0}else{F.w+=(45*d-7*F.w)*dt;F.th+=F.w*dt}}else F.w*=0.9;
   F.ph+=dt*6;const A=fatReduce?0:Math.min(9,Math.abs(F.w)*3.5);
   const f=Math.max(0,Math.min(1,+cv.dataset.f||0)),nx=Math.cos(F.th),ny=Math.sin(F.th);
@@ -836,8 +836,8 @@ function fatLoop(ts){
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,120,190);
   const path=new Path2D(FAT_PATH);x.save();x.clip(path);x.fillStyle='#1b2333';x.fillRect(0,0,120,190);
   if(f>0){const px=-ny,py=nx;x.beginPath();
-    for(let s=-160;s<=160;s+=5){const o=F.t+A*Math.sin(s*0.07+F.ph);const X=nx*o+px*s,Y=ny*o+py*s;s===-160?x.moveTo(X,Y):x.lineTo(X,Y)}
-    x.lineTo(nx*400+px*160,ny*400+py*160);x.lineTo(nx*400-px*160,ny*400-py*160);x.closePath();
+    for(let s=-420;s<=420;s+=5){const o=F.t+A*Math.sin(s*0.07+F.ph);const X=nx*o+px*s,Y=ny*o+py*s;s===-420?x.moveTo(X,Y):x.lineTo(X,Y)}
+    x.lineTo(nx*600+px*420,ny*600+py*420);x.lineTo(nx*600-px*420,ny*600-py*420);x.closePath();
     x.fillStyle='#f2c14e';x.fill();x.strokeStyle='#d9982a';x.lineWidth=2;x.stroke()}
   x.restore();x.strokeStyle='#c98a2a';x.lineWidth=1.5;x.stroke(path);
   x.fillStyle=f>0.45?'#5a3a06':'#f2f4f8';x.font='700 15px system-ui';x.textAlign='center';x.fillText(cv.dataset.kg+' kg',60,118);
@@ -874,7 +874,8 @@ function body3dBuild(T,MarchingCubes,bin,FAT){
   B.g.setAttribute('color',new T.BufferAttribute(col,3));
   G.add(new T.Mesh(B.g,new T.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0})));
   const eyM=new T.Mesh(Ey.g,new T.MeshStandardMaterial({color:0xe8e8e8,roughness:0.3}));G.add(eyM);
-  if(user&&ADMIN_UIDS.includes(user.uid)){const uv=new Float32Array(pa.count*2);
+  const faceOn=()=>{const id=(user||cachedUser||{}).uid;return id&&ADMIN_UIDS.includes(id)};
+  if(faceOn()){const uv=new Float32Array(pa.count*2);
     for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),ok=z>0.55&&y>6.9;uv[i*2]=ok?(x+0.9)/1.8:-1;uv[i*2+1]=ok?(y-7.0)/2.35:-1}
     B.g.setAttribute('uv',new T.BufferAttribute(uv,2));
     new T.TextureLoader().load('vendor/yuz.webp',tx=>{tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
