@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=61; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=62; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -827,7 +827,7 @@ function fatLoop(ts){
   if(!fatPts)fatPts=fatSamples();
   const F=fatSt,dt=Math.min(0.05,F.last?(ts-F.last)/1000:0.016);F.last=ts;
   const m=Math.hypot(FG.x,FG.y);
-  if(m>0.15){let d=Math.atan2(FG.y,FG.x)-F.th;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(m>0.15){let tg=Math.atan2(FG.y,FG.x);if(tg<0)tg=FG.x>=0?Math.PI/6:5*Math.PI/6;tg=Math.max(Math.PI/6,Math.min(5*Math.PI/6,tg));let d=tg-F.th;d=Math.atan2(Math.sin(d),Math.cos(d));
     if(fatReduce){F.th+=d;F.w=0}else{F.w+=(45*d-7*F.w)*dt;F.th+=F.w*dt}}else F.w*=0.9;
   F.ph+=dt*6;const A=fatReduce?0:Math.min(9,Math.abs(F.w)*3.5);
   const f=Math.max(0,Math.min(1,+cv.dataset.f||0)),nx=Math.cos(F.th),ny=Math.sin(F.th);
