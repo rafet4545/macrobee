@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=66; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=67; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -473,13 +473,17 @@ function seedOlcu1(){
   if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.olcu1))return false;
   S.weights={...(S.weights||{}),'2026-12-31':94};S.meas={...(S.meas||{}),yag:{...((S.meas||{}).yag||{}),'2026-12-31':21.2}};S.seeds={...(S.seeds||{}),olcu1:true};return true;
 }
+function seedPilaki(){
+  if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.pilaki1))return false;
+  if(!(S.foods||[]).some(f=>f.bc==='8691573091681'))S.foods=[...(S.foods||[]).filter(f=>f.n!=='Migros Barbunya Pilaki'),{n:'Migros Barbunya Pilaki',bc:'8691573091681',kcal:141,f:6.2,sf:1,c:11,s:1.1,fi:5.6,p:10,na:320}];
+  S.seeds={...(S.seeds||{}),pilaki1:true};return true}
 function seedFatPast(){
   if(!user||!ADMIN_UIDS.includes(user.uid)||(S.seeds&&S.seeds.fatpast1)||!S.fatGoal)return false;
   const ds=Object.keys(S.log||{}).filter(d=>d<today()&&tot(dayItems(d)).kcal>=1800).sort();
   S.fatGoal={...S.fatGoal,start:ds[0]||S.fatGoal.start,minEat:1800};S.seeds={...(S.seeds||{}),fatpast1:true};return true;
 }
 function seedOnce(){
-  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1(),f=seedOlcu1(),h=seedFatPast();if(a||b||c||e||f||h)return true;
+  const a=seedProg2(),b=seedSwap1(),c=seedNoShift(),e=seedRapor1(),f=seedOlcu1(),h=seedFatPast(),pl=seedPilaki();if(a||b||c||e||f||h||pl)return true;
   if(!user||(S.seeds&&S.seeds.omuz1)||today()!=='2026-12-23')return false;
   migrate();ensureAnchor();
   const pi=planFor(today()).pi,cur=progDay(pi);
@@ -1084,6 +1088,17 @@ function parseReceipt(text){
   function pushPend(){if(pend&&pend.q&&pend.up)rows.push({n:'Tartılı ürün (adı okunamadı)',tl:Math.round(pend.q*pend.up*100)/100,q:pend.q,u:pend.u,on:true,miss:1})}
   return{d,st,total,rows,raw:text};
 }
+function gemKey(){try{return localStorage.getItem('macrobee.gem')||''}catch(e){return ''}}
+async function imgB64(file,max){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.min(1,max/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',0.85).split(',')[1]}
+async function gemRead(file,prompt){const k=gemKey();if(!k)return null;
+  const b64=await imgB64(file,1600),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),40000);
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    const t=j.candidates&&j.candidates[0]&&j.candidates[0].content.parts.map(p=>p.text||'').join('');return JSON.parse(t)}
+  finally{clearTimeout(to)}}
+function labelOk(o){if(!o||!(o.kcal>0))return false;const m=(o.p||0)*4+(o.c||0)*4+(o.f||0)*9;if(o.p==null&&o.c==null&&o.f==null)return true;return Math.abs(m-o.kcal)<=Math.max(25,o.kcal*0.3)}
 function parseLabel(t){const o={},L=t.toLowerCase().replace(/(\d),(\d)/g,'$1.$2').split('\n');
   const n1=l=>{const m=l.replace(/^[^\d]*?(?=\d)/,'').match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
   for(const l of L){const v=n1(l);if(v==null)continue;
@@ -1103,16 +1118,28 @@ function parseLabel(t){const o={},L=t.toLowerCase().replace(/(\d),(\d)/g,'$1.$2'
   if(o.kcal==null&&(o.p!=null||o.c!=null||o.f!=null))o.kcal=Math.round((o.p||0)*4+(o.c||0)*4+(o.f||0)*9);
   return o}
 async function readLabel(file){const msg=t=>{const e=document.getElementById('lblMsg');if(e)e.textContent=t};msg('Besin tablosu okunuyor…');
+  const fillLabel=(o,src)=>{const ks=Object.keys(o).filter(k=>o[k]!=null&&isFinite(o[k]));ks.forEach(k=>{const e=document.getElementById('e_'+k);if(e)e.value=String(Math.round(o[k]*10)/10).replace('.',',')});
+    if(o.name){const e=document.getElementById('e_n');if(e&&!e.value&&!e.readOnly)e.value=o.name}msg(`✓ ${src}${ks.length} değer dolduruldu, kontrol edip KAYDET'e bas`)};
+  let gErr='';
+  if(gemKey()){try{msg('Gemini okuyor…');const g=await gemRead(file,'Bu bir gıda ürününün besin değerleri tablosu. 100 g (veya 100 ml) başına değerleri oku. Sadece JSON döndür: {"name":ürün adı varsa yoksa null,"kcal":sayı,"f":yağ g,"sf":doymuş yağ g,"tf":trans yağ g,"c":karbonhidrat g,"s":şeker g,"fi":lif g,"p":protein g,"salt":tuz g,"na":sodyum mg}. Tabloda olmayanları null yap. kJ değil kcal ver. Virgüllü sayıları nokta ile yaz.');
+      if(g){const o={};['kcal','f','sf','tf','c','s','fi','p','na'].forEach(k=>{if(g[k]!=null&&isFinite(+g[k]))o[k]=+g[k]});if(o.na==null&&g.salt!=null&&isFinite(+g.salt))o.na=Math.round(+g.salt*400);
+        if(g.name)o.name=String(g.name);if(labelOk(o)){fillLabel(o,'Gemini · ');return}gErr='değerler tutarsız'}}
+    catch(e){gErr=e.name==='AbortError'?'zaman aşımı':(e.message||String(e))}msg('Telefonda okunuyor…')}
   try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.max(bmp.width<1600?Math.min(3,2400/bmp.width):0,Math.min(1,2000/Math.max(bmp.width,bmp.height))),cv=document.createElement('canvas');
     cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35) brightness(1.05)';x.drawImage(bmp,0,0,cv.width,cv.height);
     const T=await import('./vendor/ocr/tesseract.esm.min.js'),cw=T.createWorker||(T.default&&T.default.createWorker),base=new URL('vendor/ocr/',location.href).href;
     const w=await cw('tur',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,logger:m=>{if(m.status==='recognizing text')msg('Besin tablosu okunuyor… %'+Math.round(m.progress*100))}});
     await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});const {data}=await w.recognize(cv);await w.terminate();
-    const o=parseLabel(data.text||''),ks=Object.keys(o);ks.forEach(k=>{const e=document.getElementById('e_'+k);if(e)e.value=String(Math.round(o[k]*10)/10).replace('.',',')});
-    msg(ks.length?`✓ ${ks.length} değer dolduruldu, kontrol edip KAYDET'e bas`:'Tablo okunamadı. Daha yakından, düz ve net çek.')}
+    const o=parseLabel(data.text||'');if(!labelOk(o)){msg((gErr?'Gemini hatası: '+gErr+' · ':'')+'Tablo okunamadı. Ben → Kalori ve Hedeflerim\'e Gemini anahtarı ekle ya da değerleri elle gir.');return}
+    fillLabel(o,'')}
   catch(e){console.error(e);msg('Okunamadı: '+(e&&e.message||e))}}
 async function readReceipt(file){
   U.rcBusy=U.rcN>1?`Fiş ${U.rcN-(U.rcQueue||[]).length}/${U.rcN} okunuyor…`:'Fiş okunuyor…';render();
+  if(gemKey()){try{const g=await gemRead(file,'Bu bir Türk market fişi veya e-Arşiv faturası. Sadece JSON döndür: {"store":market adı,"date":"YYYY-AA-GG","total":ödenen toplam TL sayı,"items":[{"n":ürün adı düzgün Türkçe (kısaltmaları açma, OCR hatası düzelt),"tl":o satırın ödenen tutarı (indirim düşülmüş) sayı,"q":miktar sayı (kg ise kg, adet ise adet),"u":"kg" veya "adet"}]}. KDV, ara toplam, toplam, ödeme, para üstü satırlarını items içine koyma.');
+    if(g&&Array.isArray(g.items)&&g.items.length){const rows=g.items.filter(i=>i&&i.n&&+i.tl>0).map(i=>{const r={n:String(i.n),tl:Math.round(+i.tl*100)/100,on:true};if(+i.q>0&&(+i.q!==1||i.u==='kg')){r.q=+i.q;r.u=i.u==='kg'?'kg':'adet'}return r});
+      const R={d:/^\d{4}-\d{2}-\d{2}$/.test(g.date||'')?g.date:today(),st:g.store||'',total:+g.total>0?+g.total:null,rows,raw:'(Gemini ile okundu)'};
+      R.rows.forEach(r=>r.c=buyCat(r.n));U.rc=R;U.rcBusy=null;U.scr='buyrc';if(guardSet)navPush();render();window.scrollTo(0,0);toast('✨ Gemini ile okundu');return}}
+    catch(e){console.error(e);toast('Gemini okuyamadı ('+(e.name==='AbortError'?'zaman aşımı':(e.message||e))+'), telefonda okunuyor…')}}
   try{
     const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.max(bmp.width<1600?Math.min(3,2400/bmp.width):0,Math.min(1,2000/Math.max(bmp.width,bmp.height))),cv=document.createElement('canvas');
     cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35) brightness(1.05)';x.drawImage(bmp,0,0,cv.width,cv.height);
@@ -1197,6 +1224,9 @@ function vHedef(){const g=S.settings;
   <div class="fld"><span>Yaş</span><input id="ta" type="number" inputmode="numeric" value="${g.age||''}"></div>
   <div class="fld"><span>Cinsiyet</span><select id="ts"><option value="">Seç</option><option value="e"${g.sex==='e'?' selected':''}>Erkek</option><option value="k"${g.sex==='k'?' selected':''}>Kadın</option></select></div>
   <div class="fld"><span>Kilo</span><span class="muted">${lastWeight()!=null?lastWeight()+' kg (Ölçülerim\'den)':'Ölçülerim\'den gir'}</span></div>
+  <h3 style="margin:22px 0 6px">Yapay zeka ile okuma</h3>
+  <div class="fld"><span>Gemini anahtarı</span><input id="tgem" type="password" autocomplete="off" value="${esc(gemKey())}" placeholder="AIza…" style="width:58%"></div>
+  <div class="muted" style="font-size:13px">Fiş ve besin tablosu fotoğraflarını çok daha doğru okur. Ücretsiz anahtar: aistudio.google.com → Get API key. Sadece bu telefonda saklanır. Boş bırakırsan telefondaki okuma kullanılır. Ücretsiz sürümde Google gönderilen fotoğrafları ürünlerini geliştirmek için kullanabilir.</div>
   <button class="btn" data-act="savegoal" style="margin-top:18px">KAYDET</button></div>`;
 }
 function exportJSON(){return JSON.stringify({foods:S.foods,log:S.log,weights:S.weights,meas:S.meas,recent:S.recent,name:S.name,settings:S.settings,exercises:S.exercises,plan:S.plan,deloads:S.deloads,workouts:S.workouts,moves:S.moves,prog:S.prog,anchor:S.anchor,wo:S.wo,steps:S.steps,act:S.act})}
@@ -1822,7 +1852,7 @@ function actInner(a,el){
       const bad=l.find(x=>!(numIn(x.value)>0));if(bad){toast('Geçerli bir sayı yaz');bad.focus();return}
       l.forEach(x=>msPut(x.dataset.k,{...msData(x.dataset.k),[dt]:numIn(x.value)}));saveMain();toast('Kaydedildi ✓');goBack();return}
     case 'msdel':{if(!confirm(`${msDate(d.d)} ölçümü silinsin mi?`))return;const o={...msData(d.k)};delete o[d.d];msPut(d.k,o);saveMain();top=false;break}
-    case 'savegoal':{const h0=S.settings.height;['kcal:tkcal','protein:tp','carb:tc','fat:tf','height:th','age:ta','normSteps:tns'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});if($('ts').value)S.settings.sex=$('ts').value;S.settings={...S.settings};if(S.settings.height!==h0)msPut('boy',{...msData('boy'),[today()]:S.settings.height});saveMain();goBack();return}
+    case 'savegoal':{try{const gk=($('tgem')&&$('tgem').value||'').trim();gk?localStorage.setItem('macrobee.gem',gk):localStorage.removeItem('macrobee.gem')}catch(e){}const h0=S.settings.height;['kcal:tkcal','protein:tp','carb:tc','fat:tf','height:th','age:ta','normSteps:tns'].forEach(s=>{const[k,id]=s.split(':'),v=+$(id).value;if(v>0)S.settings[k]=v});if($('ts').value)S.settings.sex=$('ts').value;S.settings={...S.settings};if(S.settings.height!==h0)msPut('boy',{...msData('boy'),[today()]:S.settings.height});saveMain();goBack();return}
     case 'savename':{const v=$('uname').value.trim();if(v){S.name=v;saveMain()}top=false;break}
     case 'copy':try{navigator.clipboard.writeText(exportJSON()).then(()=>{el.textContent='Kopyalandı ✓'},()=>{})}catch(e){}return;
     case 'import':doImport(el);return;
