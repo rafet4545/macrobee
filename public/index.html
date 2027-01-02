@@ -370,7 +370,7 @@ const MCOL={kahvalti:'#f5b300',ogle:'#13b5f0',aksam:'#ff9a76',ara:'#9b59d0'};
 const DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const DAYL=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const VER=65; // sw.js içindeki CACHE sürümüyle aynı olmalı
+const VER=66; // sw.js içindeki CACHE sürümüyle aynı olmalı
 const MAIN_KEYS=['foods','weights','recent','name','settings','exercises','plan','deloads','moves','prog','anchor','seeds','meas','swaps','skips','posts','fatGoal','stepTok','buySeen'];
 
 /* ---------- Yardımcılar ---------- */
@@ -731,6 +731,8 @@ function vEdit(){
   return `<div class="top"><button class="ic" data-act="back" style="background:none;font-size:24px" aria-label="Geri">←</button><h1>${isNew?'Yeni Yiyecek':'Düzenle'}</h1></div>
   <div class="panel"><div class="fld"><span>Ad</span><input id="e_n" value="${esc(f.n||'')}" ${isNew?'':'readonly'} style="width:62%"></div>
   ${f.bc?`<div class="fld"><span>Barkod</span><span class="muted">${esc(f.bc)}</span></div>`:''}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><label class="btn2" style="margin:0;display:flex;align-items:center;justify-content:center;text-align:center">📷 Besin tablosunu çek<input type="file" accept="image/*" capture="environment" class="lblIn" hidden></label><label class="btn2" style="margin:0;display:flex;align-items:center;justify-content:center;text-align:center">🖼️ Galeriden seç<input type="file" accept="image/*" class="lblIn" hidden></label></div>
+  <div id="lblMsg" class="muted" style="margin-top:6px;font-size:13px"></div>
   <div class="muted" style="margin:16px 0 4px">100 g başına</div>
   ${[['kcal','Kalori','kcal'],...NUT].map(([k,nm,u])=>`<div class="fld"><span>${nm} <span class="muted">${u}</span></span><input id="e_${k}" type="text" inputmode="decimal" value="${f[k]??''}"></div>`).join('')}
   <div class="fld"><span>1 adet <span class="muted">g</span></span><input id="e_piece" type="text" inputmode="decimal" value="${f.piece??''}"></div>
@@ -1082,6 +1084,33 @@ function parseReceipt(text){
   function pushPend(){if(pend&&pend.q&&pend.up)rows.push({n:'Tartılı ürün (adı okunamadı)',tl:Math.round(pend.q*pend.up*100)/100,q:pend.q,u:pend.u,on:true,miss:1})}
   return{d,st,total,rows,raw:text};
 }
+function parseLabel(t){const o={},L=t.toLowerCase().replace(/(\d),(\d)/g,'$1.$2').split('\n');
+  const n1=l=>{const m=l.replace(/^[^\d]*?(?=\d)/,'').match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
+  for(const l of L){const v=n1(l);if(v==null)continue;
+    if(/ener/.test(l)&&o.kcal==null){const k=l.match(/(\d+(?:\.\d+)?)\s*k\s*c\s*a\s*l/);if(k)o.kcal=+k[1];else if(/kj/.test(l))o.kcal=Math.round(v/4.184)}
+    else if(/kcal/.test(l)&&o.kcal==null&&!/kj/.test(l))o.kcal=v;
+    else if(/doym[uü]ş|doymus/.test(l)&&!/doymam/.test(l)){if(o.sf==null)o.sf=v}
+    else if(/trans/.test(l)){if(o.tf==null)o.tf=v}
+    else if(/tekli/.test(l)){if(o.mf==null)o.mf=v}
+    else if(/[çc]oklu/.test(l)){if(o.pf==null)o.pf=v}
+    else if(/ya[gğ]/.test(l)){if(o.f==null)o.f=v}
+    else if(/karbon/.test(l)){if(o.c==null)o.c=v}
+    else if(/[şs]eker/.test(l)){if(o.s==null)o.s=v}
+    else if(/\blif/.test(l)){if(o.fi==null)o.fi=v}
+    else if(/prote/.test(l)){if(o.p==null)o.p=v}
+    else if(/sodyum/.test(l)){if(o.na==null)o.na=/\bmg/.test(l)?v:v*1000}
+    else if(/\btuz/.test(l)){if(o.na==null)o.na=Math.round(v*400)}}
+  if(o.kcal==null&&(o.p!=null||o.c!=null||o.f!=null))o.kcal=Math.round((o.p||0)*4+(o.c||0)*4+(o.f||0)*9);
+  return o}
+async function readLabel(file){const msg=t=>{const e=document.getElementById('lblMsg');if(e)e.textContent=t};msg('Besin tablosu okunuyor…');
+  try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),sc=Math.max(bmp.width<1600?Math.min(3,2400/bmp.width):0,Math.min(1,2000/Math.max(bmp.width,bmp.height))),cv=document.createElement('canvas');
+    cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.35) brightness(1.05)';x.drawImage(bmp,0,0,cv.width,cv.height);
+    const T=await import('./vendor/ocr/tesseract.esm.min.js'),cw=T.createWorker||(T.default&&T.default.createWorker),base=new URL('vendor/ocr/',location.href).href;
+    const w=await cw('tur',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,logger:m=>{if(m.status==='recognizing text')msg('Besin tablosu okunuyor… %'+Math.round(m.progress*100))}});
+    await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});const {data}=await w.recognize(cv);await w.terminate();
+    const o=parseLabel(data.text||''),ks=Object.keys(o);ks.forEach(k=>{const e=document.getElementById('e_'+k);if(e)e.value=String(Math.round(o[k]*10)/10).replace('.',',')});
+    msg(ks.length?`✓ ${ks.length} değer dolduruldu, kontrol edip KAYDET'e bas`:'Tablo okunamadı. Daha yakından, düz ve net çek.')}
+  catch(e){console.error(e);msg('Okunamadı: '+(e&&e.message||e))}}
 async function readReceipt(file){
   U.rcBusy=U.rcN>1?`Fiş ${U.rcN-(U.rcQueue||[]).length}/${U.rcN} okunuyor…`:'Fiş okunuyor…';render();
   try{
@@ -1887,7 +1916,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(t.id==='wkKg'||t.id==='wkReps'){const w=S.wo[U.wkDate];if(w){const ci=wkCur(w);const dr=U.wkDraft&&U.wkDraft.d===U.wkDate&&U.wkDraft.i===ci&&U.wkDraft.j===(w.items[ci]||{}).doneSets?U.wkDraft:{d:U.wkDate,i:ci,j:(w.items[ci]||{}).doneSets};dr[t.id==='wkKg'?'kg':'reps']=t.value;U.wkDraft=dr}}
   else if(t.id==='zoom'&&camTrack){camTrack.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{});$('zval').textContent=r1(+t.value)+'x'}
 });
-document.addEventListener('change',e=>{const t=e.target;
+document.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('lblIn')){const f=t.files&&t.files[0];t.value='';if(f)readLabel(f);return}
   if(t.classList.contains('rcIn')){const fs=[...(t.files||[])];t.value='';U.rcPick=false;if(fs.length){U.rcQueue=fs.slice(1);U.rcN=fs.length;readReceipt(fs[0])}return}
   if(t.classList.contains('rcf')&&U.rc){const r=U.rc.rows[+t.dataset.i],f=t.dataset.f;if(f==='on')r.on=t.checked;else if(f==='tl')r.tl=tlNum(t.value)||0;else r[f]=t.value;render();return}
   if(t.classList.contains('rcm')&&U.rc){U.rc[t.dataset.f]=t.value;return}
